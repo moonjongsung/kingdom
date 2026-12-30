@@ -99,7 +99,7 @@ func _step(s: Dictionary) -> void:
 				await _click(Vector2(320, 342))
 			else: await _click(Vector2(main.card_row_x(n, i) + 35, 160))
 		"event":
-			var ch: Array = Data.EVENTS[s.id].choices
+			var ch: Array = s.choices
 			await _hover(Vector2(2, 200))
 			await _shot("event_" + s.id)
 			for i in ch.size():

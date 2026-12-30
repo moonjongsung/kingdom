@@ -68,12 +68,13 @@ func _run() -> void:
 			_check(m.game.queue.is_empty(), "전리품 끝 %d번 (%d장)" % [pick + 1, count])
 	# 모든 이벤트의 모든 선택지
 	for id in Data.EVENTS:
-		for i in Data.EVENTS[id].choices.size():
+		var all: Array = Data.EVENTS[id].choices + (Data.RISKS if id == "star" else [])
+		for i in all.size():
 			await _fresh()
 			m.game.gold = 200
-			m.game.queue.assign([{"t": "event", "id": id}])
+			m.game.queue.assign([{"t": "event", "id": id, "choices": [all[i], all[0], all[1]]}])
 			await _wait(2)
-			await _click(Vector2(320, 164 + i * 68))
+			await _click(Vector2(320, 164))
 			_check(m.game.queue.is_empty() or m.game.queue[0].t != "event", "이벤트 %s 선택 %d" % [id, i + 1])
 	# ESC 메뉴와 능력치 창
 	await _fresh()

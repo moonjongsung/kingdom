@@ -111,7 +111,7 @@ stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 
 
 그 뒤로는 어떤 카드에서든 `"do": "thunder"`로 쓸 수 있고 설명도 자동으로 붙어요.
 
-이벤트 선택지에 손해가 있으면 `"bad": "손해 설명", "good": "이득 설명"`을 둘 다 적어야 해요. 화면에 빨간 줄과 초록 줄로 나와요. 하나라도 빠지면 `check_cards.bat`이 알려 줘요.
+이벤트 선택지는 이득만 있는 것 2개가 기본이에요. 위험한 선택지에는 `"risk": "small"`이나 `"big"`과 함께 `"bad": "손해 설명", "good": "이득 설명"`을 적어요. 이벤트가 열릴 때 30% 확률로 작은 위험, 8% 확률로 큰 위험이 하나 더 붙고, 그 이벤트에 맞는 것이 없으면 `events/risks.json`에서 골라요. 확률은 `scripts/data.gd`의 `SMALL_RISK`, `BIG_RISK`예요. 빠뜨린 것이 있으면 `check_cards.bat`이 알려 줘요.
 
 왕 파일의 `"beats": ["fire", "dragon"]`는 그 왕이 강한 상대 두 명이에요. 스킬트리는 `events/skills.json`에 같은 효과 형식으로 적고, `parent`가 이어진 아래 스킬, `at`이 화면 위치예요.
 

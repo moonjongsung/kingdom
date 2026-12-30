@@ -1,0 +1,10 @@
+[
+ {"risk": "small", "label": "지름길로 간다", "bad": "다음 전투의 적 +15%", "good": "희귀 이상 카드 2장 중 하나", "effects": [{"do": "enemy_power", "value": 0.15}, {"do": "pick", "value": 2, "rarity": "rare"}]},
+ {"risk": "small", "label": "무리해서 훈련한다", "bad": "모든 칸 체력 -4%", "good": "모든 칸 공격 속도 +6%", "effects": [{"do": "hp", "to": "all", "value": -0.04}, {"do": "haste", "to": "all", "value": 0.06}]},
+ {"risk": "small", "label": "수상한 물약을 마신다", "bad": "40% 확률로 무작위 1칸 체력 -10%", "good": "60% 확률로 무작위 1칸 공격력 +30%", "effects": [{"do": "gamble", "value": 0.6, "win": [{"do": "atk", "to": "random", "targets": 1, "value": 0.3}], "lose": [{"do": "hp", "to": "random", "targets": 1, "value": -0.1}]}]},
+ {"risk": "small", "label": "무거운 갑옷을 입힌다", "bad": "모든 칸 공격 속도 -3%", "good": "모든 칸 방어력 +7", "effects": [{"do": "haste", "to": "all", "value": -0.03}, {"do": "armor", "to": "all", "value": 7}]},
+ {"risk": "big", "label": "악마와 계약한다", "bad": "남은 모든 전투의 적 +12%", "good": "모든 칸 공격력 +35%, 방어력 +10", "effects": [{"do": "enemy_forever", "value": 0.12}, {"do": "atk", "to": "all", "value": 0.35}, {"do": "armor", "to": "all", "value": 10}]},
+ {"risk": "big", "label": "왕관을 걸고 도발한다", "bad": "다음 전투의 적 +60%", "good": "이기면 무작위 3칸 레벨 +1과 희귀 이상 카드", "effects": [{"do": "bounty", "value": 0.6, "effects": [{"do": "level", "to": "random", "targets": 3, "value": 1}, {"do": "pick", "value": 3, "rarity": "rare"}]}]},
+ {"risk": "big", "label": "피의 의식을 치른다", "need_lives": 2, "bad": "목숨 -1", "good": "무작위 3칸 레벨 +1, 모든 병력 칸의 병사 +2", "effects": [{"do": "life", "value": -1}, {"do": "level", "to": "random", "targets": 3, "value": 1}, {"do": "count", "to": "all", "value": 2}]},
+ {"risk": "big", "label": "운명의 동전을 던진다", "bad": "50% 확률로 모든 칸 공격력과 체력 -12%", "good": "50% 확률로 모든 칸 공격력과 체력 +35%", "effects": [{"do": "gamble", "value": 0.5, "win": [{"do": "atk", "to": "all", "value": 0.35}, {"do": "hp", "to": "all", "value": 0.35}], "lose": [{"do": "atk", "to": "all", "value": -0.12}, {"do": "hp", "to": "all", "value": -0.12}]}]}
+]

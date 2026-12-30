@@ -62,7 +62,7 @@ static func resolve(g: Game, smart: bool) -> void:
 				if can.is_empty(): g.skip()
 				else: g.unlock(can[g.rng.randi() % can.size()])
 			"event":
-				var ch: Array = Data.EVENTS[s.id].choices
+				var ch: Array = s.choices
 				var ok := range(ch.size()).filter(func(i): return g.can_choose(ch[i]) and not (smart and ch[i].effects.any(func(e): return e.do in ["bounty", "life"])))
 				if ok.is_empty(): ok = range(ch.size()).filter(func(i): return g.can_choose(ch[i]))
 				g.choose_event(ok[0] if smart else ok[g.rng.randi() % ok.size()])

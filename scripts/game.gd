@@ -325,9 +325,19 @@ func finish_battle(b: Battle) -> void:
 			var ks := Data.KINGS.keys().filter(func(k): return k != king)
 			shuffle(ks)
 			queue.append({"t": "diplomat", "options": ks.slice(0, 3)})
-		"frontier": queue.append({"t": "event", "id": "frontier"})
+		"frontier": queue.append(event_step("frontier"))
 		_:
-			if year not in Data.BOSS_YEARS: queue.append({"t": "event", "id": _random_event()})
+			if year not in Data.BOSS_YEARS: queue.append(event_step(_random_event()))
+
+## 이번에 보여 줄 선택지를 정한다: 이득만 있는 것 전부에, 확률에 따라 위험한 것 하나
+func event_step(id: String) -> Dictionary:
+	var list: Array = Data.EVENTS[id].choices.filter(func(c): return not c.has("risk"))
+	var x := rng.randf()
+	var size := "big" if x < Data.BIG_RISK else ("small" if x < Data.BIG_RISK + Data.SMALL_RISK else "")
+	if size != "":
+		var pool := Data.risks_of(id, size)
+		list.append(pool[rng.randi() % pool.size()])
+	return {"t": "event", "id": id, "choices": list}
 
 func _random_event() -> String:
 	var pool := Data.EVENTS.keys().filter(func(id): return not Data.EVENTS[id].get("fixed", false) and not seen_events.has(id))
@@ -373,7 +383,7 @@ func can_choose(choice: Dictionary) -> bool:
 	return gold >= int(choice.get("cost", 0)) and lives >= int(choice.get("need_lives", 0))
 
 func choose_event(i: int) -> void:
-	var choice: Dictionary = Data.EVENTS[queue[0].id].choices[i]
+	var choice: Dictionary = queue[0].choices[i]
 	if not can_choose(choice): return
 	queue.pop_front()
 	gold -= int(choice.get("cost", 0))

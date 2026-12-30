@@ -9,6 +9,9 @@ const CALENDAR := {
 	3: "shop", 4: "council", 5: "frontier", 6: "diplomat", 9: "shop", 10: "council",
 	13: "frontier", 15: "shop", 16: "council", 18: "shop",
 }
+## 이벤트의 기본 선택지는 이득만 있다. 가끔 작은 위험, 드물게 큰 위험이 하나 더 붙는다.
+const SMALL_RISK := 0.30
+const BIG_RISK := 0.08
 const MAX_LEVEL := 3
 const HAND_LIMIT := 2
 
@@ -37,6 +40,7 @@ static var KINGS := {}   # 고를 수 있는 왕, 파일 이름 순서
 static var CARDS := {}   # id -> 카드
 static var POOLS := {}   # 왕 id -> 카드 id 목록 (성 제외)
 static var EVENTS := {}
+static var RISKS := []    # 어느 이벤트에나 섞여 들어갈 수 있는 위험한 선택지
 static var DECREES := {}
 static var SKILLS := {}  # 스킬트리
 static var errors: Array[String] = []
@@ -81,6 +85,7 @@ static func load_all() -> void:
 			if c.type == "base": k.base = c.id
 			else: POOLS[c.king].append(c.id)
 	for e: Dictionary in _read("res://events/events.json"): EVENTS[e.id] = e
+	RISKS = _read("res://events/risks.json")
 	for e: Dictionary in _read("res://events/decrees.json"): DECREES[e.id] = e
 	for e: Dictionary in _read("res://events/skills.json"): SKILLS[e.id] = e
 
@@ -91,6 +96,10 @@ static func _read(path: String) -> Variant:
 		push_error(errors[-1])
 		return []
 	return json.data
+
+static func risks_of(event: String, size: String) -> Array:
+	var own: Array = EVENTS[event].choices.filter(func(c): return c.get("risk", "") == size)
+	return own if not own.is_empty() else RISKS.filter(func(c): return c.risk == size)
 
 static func color_of(id: String) -> Color:
 	var king: String = CARDS[id].king

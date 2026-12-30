@@ -11,6 +11,9 @@ func _check(ok: bool, what: String) -> void:
 		fails += 1
 		print("안 됨: ", what)
 
+func _quiet(ok: bool, what: String) -> void:
+	if not ok: _check(false, what)
+
 func _init() -> void:
 	Progress.path = ""
 	# 병종 상성: 다섯 병종이 한 바퀴 돈다
@@ -70,6 +73,15 @@ func _init() -> void:
 	_check(shop.queue[0].sold.is_empty() and shop.price("farm") == 48, "새로고침해도 오른 값은 그대로")
 	shop.gold = 100
 	_check(not shop.reroll() and shop.gold == 100, "골드가 모자라면 새로고침 불가")
+	# 이벤트: 기본은 이득만, 작은 위험은 가끔, 큰 위험은 드물게
+	var seen := {"": 0, "small": 0, "big": 0}
+	var ev := _run(0, [])
+	for i in 10000:
+		var list: Array = ev.event_step(Data.EVENTS.keys()[i % Data.EVENTS.size()]).choices
+		_quiet(not list[0].has("risk") and not list[1].has("risk") and list.size() <= 3, "기본 선택지 두 개는 이득만")
+		seen[list[2].risk if list.size() > 2 else ""] += 1
+	print("위험 선택지: 없음 %d%%, 작은 위험 %d%%, 큰 위험 %d%%" % [seen[""] / 100, seen.small / 100, seen.big / 100])
+	_check(absf(seen.small / 10000.0 - Data.SMALL_RISK) < 0.02 and absf(seen.big / 10000.0 - Data.BIG_RISK) < 0.01, "위험 선택지 확률")
 	# 전설은 마지막 해에도 드물다
 	var rare := _run(0, [])
 	for y in [1, 20]:

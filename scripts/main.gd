@@ -326,7 +326,7 @@ func choose(i: int) -> void:
 			game.take_pick(i)
 			if not game.queue.is_empty() and is_same(game.queue[0], s): _say("한 장 더 고르세요")
 		"event":
-			if not game.can_choose(Data.EVENTS[s.id].choices[i]):
+			if not game.can_choose(s.choices[i]):
 				_say("고를 수 없어요. 골드나 목숨이 모자라요")
 				return
 			game.choose_event(i)
@@ -1073,7 +1073,7 @@ func _draw_step(s: Dictionary) -> void:
 			icon(ev.art, Vector2(160, 88), 3)
 			text_big(ev.name, Vector2(214 + text_w(ev.name), 66), 2, GOLD)
 			para(ev.text, Vector2(214, 86), 296)
-			for i in ev.choices.size(): _draw_choice(ev.choices[i], i, Rect2(126, 134 + i * 68, 388, 62))
+			for i in s.choices.size(): _draw_choice(s.choices[i], i, Rect2(126, 134 + i * 68, 388, 62))
 		"council":
 			text_big("왕실 회의", Vector2(320, 62), 2, GOLD)
 			text_edge("칙령 하나를 고르세요. 끝까지 이어집니다.", Vector2(0, 82), PAPER, 640, HORIZONTAL_ALIGNMENT_CENTER)
@@ -1102,12 +1102,15 @@ func _draw_choice(ch: Dictionary, i: int, r: Rect2) -> void:
 	var over := r.has_point(mouse)
 	panel(r, Color("33264c") if over and ok else Color("211a34"), GOLD if over and ok else PANEL2)
 	text(ch.label, r.position + Vector2(12, 8), GOLD if ok else MUTED)
+	if ch.has("risk"):
+		var big: bool = ch.risk == "big"
+		text("큰 위험" if big else "작은 위험", r.position + Vector2(20 + text_w(ch.label), 8), (BAD if big else Color("ffb43c")) if ok else MUTED)
 	var cost := int(ch.get("cost", 0))
 	if cost > 0:
 		icon("coin", Vector2(r.end.x - 42, r.position.y + 14))
 		text(str(cost), Vector2(r.end.x - 34, r.position.y + 8), GOLD if ok else BAD)
 	if ch.has("good"):  # 손해와 이득을 나란히 보여 준다
-		para("손해: " + ch.bad, r.position + Vector2(12, 25), r.size.x - 24, BAD if ok else MUTED)
+		para("위험: " + ch.bad, r.position + Vector2(12, 25), r.size.x - 24, BAD if ok else MUTED)
 		para("이득: " + ch.good, r.position + Vector2(12, 42), r.size.x - 24, GOOD if ok else MUTED)
 	else:
 		var note: String = ch.get("note", ", ".join(Effects.describe_all(ch.effects)))

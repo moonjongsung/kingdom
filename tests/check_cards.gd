@@ -25,8 +25,16 @@ func _init() -> void:
 			var t: String = str(ch.get("cost", 0)) + ch.get("good", "") + ch.get("note", ", ".join(Effects.describe_all(ch.effects)))
 			if said.has(t): _fail("이벤트 %s: 선택지 설명이 똑같습니다: %s" % [id, t])
 			said.append(t)
-			if _hurts(ch.effects) and not (ch.has("good") and ch.has("bad")): _fail("이벤트 %s: \"%s\"는 손해가 있으니 good과 bad를 모두 적어야 합니다" % [id, ch.label])
+			_risk("이벤트 " + id, ch)
 		for ch in Data.EVENTS[id].choices: _effects("이벤트 " + id, ch.effects, false)
+	for id in Data.EVENTS:
+		var safe: Array = Data.EVENTS[id].choices.filter(func(c): return not c.has("risk"))
+		if safe.size() != 2: _fail("이벤트 %s: 이득만 있는 선택지는 2개여야 합니다 (지금 %d개)" % [id, safe.size()])
+		if not safe.any(func(c): return c.get("cost", 0) == 0): _fail("이벤트 %s: 공짜 선택지가 하나는 있어야 합니다" % id)
+	for ch in Data.RISKS:
+		if not ch.has("risk"): _fail("risks.json: \"%s\"에 risk가 없습니다" % ch.label)
+		_risk("risks.json", ch)
+		_effects("risks.json", ch.effects, false)
 	for id in Data.DECREES: _effects("칙령 " + id, Data.DECREES[id].effects, true)
 	for id in Data.SKILLS:
 		_effects("스킬 " + id, Data.SKILLS[id].effects, true)
@@ -55,6 +63,12 @@ func _effects(owner: String, list: Array, need_when: bool) -> void:
 		if Effects.describe(e).contains("{"): _fail("%s: 설명을 만들 수 없습니다" % owner)
 		for k in ["effects", "win", "lose"]:
 			if e.has(k): _effects(owner, e[k], false)
+
+func _risk(owner: String, ch: Dictionary) -> void:
+	if ch.has("risk"):
+		if not ch.risk in ["small", "big"]: _fail("%s: \"%s\"의 risk는 small이나 big이어야 합니다" % [owner, ch.label])
+		if not ch.has("good") or not ch.has("bad"): _fail("%s: \"%s\"는 good과 bad를 모두 적어야 합니다" % [owner, ch.label])
+	elif _hurts(ch.effects): _fail("%s: \"%s\"는 손해가 있으니 risk를 적어야 합니다" % [owner, ch.label])
 
 ## 손해가 있는 선택지인지
 func _hurts(list: Array) -> bool:
