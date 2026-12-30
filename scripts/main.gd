@@ -181,10 +181,10 @@ func _press() -> void:
 
 func _release() -> void:
 	if dragging and selected >= 0 and mouse.distance_to(press_at) > 8:
-		var plot := plot_at(mouse)
+		var plot := drop_plot(mouse)
 		if TRASH.has_point(mouse): discard_selected()
 		elif plot >= 0: play_selected(plot)
-		else: selected = -1
+		# 다른 곳에서 놓으면 고른 상태로 둔다. 손이 흔들려도 취소되지 않는다
 	dragging = false
 
 func plot_at(p: Vector2) -> int:
@@ -192,6 +192,18 @@ func plot_at(p: Vector2) -> int:
 	var r := floori((p.y - Game.GRID_Y) / Game.CELL_H)
 	if c < 0 or r < 0 or c >= Game.COLS or r >= Game.ROWS: return -1
 	return r * Game.COLS + c
+
+## 칸을 조금 벗어나 놓아도 가장 가까운 칸으로 붙인다
+func drop_plot(p: Vector2) -> int:
+	if plot_at(p) >= 0: return plot_at(p)
+	var best := -1
+	var best_d := 44.0
+	for i in game.plots.size():
+		var d := p.distance_to(game.plot_pos(i))
+		if game.is_open(i) and d < best_d:
+			best_d = d
+			best = i
+	return best
 
 func select_card(i: int) -> void:
 	selected = i
@@ -234,10 +246,13 @@ func discard_selected() -> void:
 func choose(i: int) -> void:
 	match phase:
 		"loot":
-			if sold.has(i): return
+			if sold.has(i):
+				_say("이미 받은 카드예요. 다른 카드를 고르세요")
+				return
 			sold[i] = true
 			game.hand.append(options[i])
 			picks -= 1
+			if picks > 0: _say("약탈 허가! 한 장 더 고르세요")
 			if picks <= 0: _next_event()
 		"council":
 			game.take_decree(options[i])
@@ -393,8 +408,9 @@ func _draw() -> void:
 	if phase in ["result", "loot", "shop", "council", "land", "end"]: _draw_modal()
 	if toast_t > 0:
 		var tw := font.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 20
-		panel(Rect2(floorf(320 - tw / 2), 232, tw, 22))
-		text(toast, Vector2(floorf(320 - tw / 2), 237), GOLD, tw, HORIZONTAL_ALIGNMENT_CENTER)
+		var ty := 232 if phase == "manage" else 27  # 고르는 화면에서는 카드 설명과 겹치지 않게 위로
+		panel(Rect2(floorf(320 - tw / 2), ty, tw, 22))
+		text(toast, Vector2(floorf(320 - tw / 2), ty + 5), GOLD, tw, HORIZONTAL_ALIGNMENT_CENTER)
 	draw_tip()
 
 func _draw_title() -> void:
@@ -421,7 +437,7 @@ func _draw_title() -> void:
 	text_edge("M 소리   F11 전체 화면", Vector2(0, 330), MUTED, 640, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_plots() -> void:
-	var hot := plot_at(mouse) if phase == "manage" else -1
+	var hot := (drop_plot(mouse) if dragging else plot_at(mouse)) if phase == "manage" else -1
 	for i in game.plots.size():
 		var c := game.plot_pos(i)
 		var r := Rect2(c.x - 21, c.y - 24, 42, 49)
@@ -614,7 +630,7 @@ func _draw_modal() -> void:
 		return
 	draw_rect(Rect2(0, 23, 640, 337), Color(0.08, 0.05, 0.14, 0.72))
 	var title: String = {"loot": "전리품을 고르세요", "council": "왕실 회의", "shop": "떠돌이 상인", "land": "영토 확장", "end": ""}[phase]
-	var sub: String = {"loot": "%s의 카드 (%d장)" % [Data.KINGS[game.enemy].name, picks], "council": "칙령 하나를 고르세요. 끝까지 이어집니다.", "shop": "가진 골드: %d" % game.gold, "land": "새 땅 세 칸이 열렸습니다.", "end": ""}[phase]
+	var sub: String = {"loot": "%s의 카드를 %d장 %s받을 수 있어요" % [Data.KINGS[game.enemy].name, picks, "더 " if not sold.is_empty() else ""], "council": "칙령 하나를 고르세요. 끝까지 이어집니다.", "shop": "가진 골드: %d" % game.gold, "land": "새 땅 세 칸이 열렸습니다.", "end": ""}[phase]
 	if title != "":
 		text_big(title, Vector2(320, 64), 2, GOLD)
 		text_edge(sub, Vector2(0, 84), PAPER, 640, HORIZONTAL_ALIGNMENT_CENTER)
@@ -625,12 +641,13 @@ func _draw_modal() -> void:
 				var at := Vector2(320 - (n * 90 - 20) / 2 + i * 90, 116)
 				var over := Rect2(at, CARD).has_point(mouse)
 				draw_card(options[i], at - Vector2(0, 3 if over else 0), over and not sold.has(i), sold.has(i))
-				if not sold.has(i): hits.append({"rect": Rect2(at, CARD), "call": choose.bind(i)})
+				hits.append({"rect": Rect2(at, CARD), "call": choose.bind(i)})
+				if sold.has(i): text_edge("받음" if phase == "loot" else "구매함", at + Vector2(0, 40), GOOD, CARD.x, HORIZONTAL_ALIGNMENT_CENTER)
 				if phase == "shop":
 					icon("coin", at + Vector2(22, 104))
 					text(str(game.price(options[i])), at + Vector2(32, 98), GOLD if game.gold >= game.price(options[i]) else BAD)
 				if over: tip = {"at": Vector2(at.x - 56, 232), "lines": card_tip(options[i])}
-			button(Rect2(270, 326, 100, 24), "받지 않기" if phase == "loot" else "떠나기", _next_event, true, Color("4b4270"))
+			button(Rect2(270, 326, 100, 24), ("받지 않기" if sold.is_empty() else "그만 받기") if phase == "loot" else "떠나기", _next_event, true, Color("4b4270"))
 		"council":
 			for i in options.size():
 				var r := Rect2(82 + i * 164, 116, 148, 96)

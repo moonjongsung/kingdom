@@ -54,7 +54,7 @@ func _run() -> void:
 				var n: int = main.options.size()
 				await _hover(Vector2(320 - (n * 90 - 20) / 2 + 35, 160))
 				await _shot(main.phase)
-				if main.phase == "loot": await _click(Vector2(320 - (n * 90 - 20) / 2 + 35, 160))
+				if main.phase == "loot": await _click(Vector2(320 - (n * 90 - 20) / 2 + 35 + 90 * main.sold.size(), 160))
 				else: await _click(Vector2(320, 338))
 			"council":
 				await _shot("council")
