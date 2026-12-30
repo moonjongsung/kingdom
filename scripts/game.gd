@@ -1,211 +1,344 @@
 class_name Game
 extends RefCounted
-## 한 판(런)의 상태와 규칙. 화면과 무관하다.
+## 한 판의 상태와 규칙. 화면과 무관하다.
 
 const COLS := 5
-const ROWS := 3
-const GRID_X := 10
-const GRID_Y := 82
-const CELL := 44
-const CELL_H := 52
+const ROWS := 5
+const ORIGIN := Vector2(172, 82)  # 맨 위 칸의 가운데
+const HALF := Vector2(28, 14)     # 마름모 칸의 반폭, 반높이
 
 var rng := RandomNumberGenerator.new()
 var king := "steel"
 var enemy := ""
+var enemy_ally := ""
 var year := 0
 var lives := 3
-var gold := 10
-var open_cols := 3
+var gold := 15
+var income := 0
+var luck := 0.0
+var open: Array[bool] = []
 var plots: Array = []
 var hand: Array[String] = []
-var draw_pile: Array[String] = []
 var decrees := {}
+var global_fx: Array = []       # 칙령과 전설 카드가 남긴 영구 전투 효과
+var yearly_mult := 1
+var loot_count := 1
+var castle_bonus := 0.0
+var enemy_next := 0.0
+var enemy_all := 0.0
+var bounty: Array = []
+var later: Array = []
 var meteors := 0
+var freeze_next := 0.0
+var peace: Array[String] = []
+var war: Array[String] = []
+var queue: Array[Dictionary] = []  # 플레이어가 골라야 할 일: pick, unlock, event, shop, council, diplomat
+var seen_events: Array[String] = []
+var changed: Array[int] = []       # 방금 효과를 받은 칸 (연출용)
+var message := ""
 var victory := false
-var events: Array[String] = []  # 이번 해 전투 뒤에 열릴 행사
-var grown: Array[int] = []      # 이번 해에 성장한 칸 (연출용)
+var last_worth := 0
 
 func start(k: String, seed_value: int = -1) -> void:
 	if seed_value < 0: rng.randomize()
 	else: rng.seed = seed_value
 	king = k
 	plots.resize(COLS * ROWS)
+	open.resize(COLS * ROWS)
+	for i in open.size(): open[i] = _ring(i) <= 1
 	hand.assign([Data.KINGS[k].base] + Data.KINGS[k].start)
 	next_year()
 
-func is_open(i: int) -> bool:
-	return i % COLS < open_cols
+static func _ring(i: int) -> int:
+	return maxi(absi(i % COLS - 2), absi(i / COLS - 2))
 
-func plot_pos(i: int) -> Vector2:
-	return Vector2(GRID_X + (i % COLS) * CELL + CELL / 2, GRID_Y + (i / COLS) * CELL_H + CELL_H / 2)
+static func plot_pos(i: int) -> Vector2:
+	var c := i % COLS
+	var r := i / COLS
+	return ORIGIN + Vector2((c - r) * HALF.x, (c + r) * HALF.y)
 
-func has_base() -> bool:
-	for p in plots:
-		if p != null and Data.CARDS[p.id].type == "base": return true
-	return false
+static func plot_at(p: Vector2) -> int:
+	var q := (p - ORIGIN) / HALF
+	var c := roundi((q.x + q.y) / 2.0)
+	var r := roundi((q.y - q.x) / 2.0)
+	if c < 0 or r < 0 or c >= COLS or r >= ROWS: return -1
+	return r * COLS + c
+
+func shuffle(a: Array) -> void:
+	for i in range(a.size() - 1, 0, -1):
+		var j := rng.randi() % (i + 1)
+		var tmp = a[i]
+		a[i] = a[j]
+		a[j] = tmp
+
+# ---------------------------------------------------------------- 등급 뽑기
+
+## 등급이 높을수록 드물다. 해가 갈수록, 운이 좋을수록 높은 등급이 조금씩 더 나온다.
+func rarity_weights(bonus: float = 0.0) -> Array:
+	var l := luck + bonus + (year - 1) * 0.14
+	return [Data.RARITY_WEIGHTS[0] * pow(0.82, l), Data.RARITY_WEIGHTS[1], Data.RARITY_WEIGHTS[2] * pow(1.14, l), Data.RARITY_WEIGHTS[3] * pow(1.24, l)]
+
+func roll_rarity(at_least: String = "common", bonus: float = 0.0) -> int:
+	var w := rarity_weights(bonus)
+	var low := Data.RARITIES.find(at_least)
+	var sum := 0.0
+	for i in range(low, 4): sum += w[i]
+	var x := rng.randf() * sum
+	for i in range(low, 4):
+		x -= w[i]
+		if x <= 0: return i
+	return 3
+
+func roll_card(kings: Array, at_least: String = "common", bonus: float = 0.0, types: Array = [], skip: Array = []) -> String:
+	var want := roll_rarity(at_least, bonus)
+	var low := Data.RARITIES.find(at_least)
+	# 원하는 등급의 카드가 없으면 가까운 등급에서 찾는다
+	var order := range(want, low - 1, -1) + range(want + 1, 4) + range(low - 1, -1, -1)
+	for r in order:
+		var pool := []
+		for k in kings:
+			for id in Data.POOLS[k]:
+				var c: Dictionary = Data.CARDS[id]
+				if c.rarity == Data.RARITIES[r] and not skip.has(id) and (types.is_empty() or c.type in types): pool.append(id)
+		if not pool.is_empty(): return pool[rng.randi() % pool.size()]
+	return "tax"
+
+func roll_options(n: int, kings: Array, at_least: String = "common", bonus: float = 0.0, types: Array = []) -> Array:
+	var out := []
+	for i in n: out.append(roll_card(kings, at_least, bonus, types, out))
+	return out
+
+# ---------------------------------------------------------------- 해의 흐름
 
 func next_year() -> void:
-	year = mini(year + 1, Data.FINAL_YEAR)  # 마지막 해에 지면 목숨이 남은 동안 다시 도전한다
-	grown.clear()
+	year = mini(year + 1, Data.FINAL_YEAR)
+	changed.clear()
 	if year > 1:
-		_yearly_growth()
-		_draw_card()
-		if decrees.has("treasury"): gold += 8 * decrees.treasury
-	var others := Data.KINGS.keys().filter(func(x): return x != king and (x != enemy or year in Data.BOSS_YEARS))
-	enemy = others[rng.randi() % others.size()]
-	events.clear()
-	if year in Data.COUNCIL_YEARS: events.append("council")
-	if year in Data.SHOP_YEARS: events.append("shop")
-	if year in Data.LAND_YEARS: events.append("land")
+		yearly_growth()
+		gold += income
+		hand.append(roll_card([king]))
+		if rng.randf() < 0.12: hand[-1] = roll_card(["neutral"])
+	for l in later.duplicate():
+		if l.year <= year:
+			later.erase(l)
+			message = "예언이 이루어졌습니다"
+			Effects.run_kingdom(self, l.effects, -1)
+	var pool := []
+	for k in Data.KINGS:
+		if k == king or peace.has(k) or (k == enemy and not war.has(k)): continue
+		pool.append(k)
+		if war.has(k): pool.append_array([k, k])
+	enemy = pool[rng.randi() % pool.size()]
+	enemy_ally = ""
+	if year >= 10:
+		var rest := pool.filter(func(k): return k != enemy)
+		enemy_ally = rest[rng.randi() % rest.size()]
 
-func _yearly_growth() -> void:
-	var mult := 1 + int(decrees.get("feast", 0))
+func yearly_growth() -> void:
 	for i in plots.size():
 		var p = plots[i]
 		if p == null: continue
-		var c: Dictionary = Data.CARDS[p.id]
-		if not c.has("yearly"): continue
-		var v: float = c.value[p.lvl - 1] * mult
-		for j in neighbor_indices(i):
-			var n = plots[j]
-			var type: String = Data.CARDS[n.id].type
-			if type == "building": continue
-			if type != "troop" and c.yearly in ["count", "hp"]: continue
-			n[c.yearly] += v
-			if not grown.has(j): grown.append(j)
+		Effects.run_kingdom(self, Data.CARDS[p.id].effects.filter(func(e): return e.get("when", "") == "year"), i, p.lvl, yearly_mult)
+
+func enemy_mult() -> float:
+	return (1.0 + enemy_next + enemy_all) * (1.1 if war.has(enemy) else 1.0)
+
+func enemy_army() -> Array:
+	return Battle.army(enemy, enemy_ally, year)
+
+func enemy_worth() -> int:
+	return Battle.enemy_worth(enemy_army(), enemy_mult(), year)
+
+func my_worth() -> int:
+	var sum := 0.0
+	for p in plots:
+		if p == null or not Data.is_fighter(p.id): continue
+		if Data.CARDS[p.id].type == "troop":
+			sum += (Data.stat(p.id, "count", p.lvl) + p.count) * Battle.unit_worth(p.id, p.lvl) * sqrt(p.hp * p.atk * p.haste)
+		else: sum += Data.stat(p.id, "atk", p.lvl) / Data.stat(p.id, "cd", p.lvl) * p.atk * p.haste * 3.0
+	return roundi(sum)
+
+# ---------------------------------------------------------------- 땅과 카드
+
+func has_base() -> bool:
+	return plots.any(func(p): return p != null and Data.CARDS[p.id].type == "base")
 
 func neighbor_indices(i: int) -> Array:
-	var out := []
-	var c := i % COLS
-	var r := i / COLS
-	if c > 0: out.append(i - 1)
-	if c < COLS - 1: out.append(i + 1)
-	if r > 0: out.append(i - COLS)
-	if r < ROWS - 1: out.append(i + COLS)
-	return out.filter(func(j): return plots[j] != null)
+	return _around(i).filter(func(j): return plots[j] != null)
 
-func _draw_card() -> void:
-	if draw_pile.is_empty():
-		draw_pile.assign(Data.KINGS[king].deck)
-		for i in range(draw_pile.size() - 1, 0, -1):
-			var j := rng.randi() % (i + 1)
-			var tmp := draw_pile[i]
-			draw_pile[i] = draw_pile[j]
-			draw_pile[j] = tmp
-	hand.append(draw_pile.pop_back())
+static func _around(i: int) -> Array:
+	var out := []
+	if i < 0: return out
+	if i % COLS > 0: out.append(i - 1)
+	if i % COLS < COLS - 1: out.append(i + 1)
+	if i / COLS > 0: out.append(i - COLS)
+	if i / COLS < ROWS - 1: out.append(i + COLS)
+	return out
+
+func can_unlock(i: int) -> bool:
+	return i >= 0 and not open[i] and _around(i).any(func(j): return open[j])
+
+func locked_left() -> int:
+	return open.count(false)
+
+func unlock(i: int) -> bool:
+	if queue.is_empty() or queue[0].t != "unlock" or not can_unlock(i): return false
+	open[i] = true
+	queue[0].n -= 1
+	if queue[0].n <= 0 or locked_left() == 0: queue.pop_front()
+	return true
 
 func can_play(id: String, i: int) -> bool:
-	if i < 0 or i >= plots.size() or not is_open(i): return false
+	if i < 0 or i >= plots.size() or not open[i]: return false
 	var c: Dictionary = Data.CARDS[id]
 	var p = plots[i]
-	match c.type:
-		"base", "troop", "tower", "building":
-			return p == null or (p.id == id and p.lvl < Data.MAX_LEVEL)
-		"enchant":
-			if p == null: return false
-			var t: String = Data.CARDS[p.id].type
-			if c.effect in ["hp", "leech"]: return t == "troop"
-			return t != "building"
-		"tome":
-			if c.effect == "meteor": return true
-			if p == null: return false
-			var pt: String = Data.CARDS[p.id].type
-			match c.effect:
-				"level": return p.lvl < Data.MAX_LEVEL
-				"count": return pt == "troop"
-				"sacrifice": return pt != "base"
-	return false
+	if c.type in ["base", "troop", "tower", "building"]:
+		return p == null or (p.id == id and p.lvl < Data.MAX_LEVEL)
+	if c.type == "enchant":
+		if p == null or not Data.is_fighter(p.id): return false
+		for e in c.effects:
+			if e.when == "play" and not Effects.accepts(e, p): return false
+			if e.when in ["timer", "death", "battle_start"] and Data.CARDS[p.id].type != "troop": return false
+		return true
+	for e in c.effects:
+		if e.get("to", "") == "target" and not Effects.accepts(e, p): return false
+	return true
 
 func play(hand_index: int, i: int) -> bool:
 	var id := hand[hand_index]
 	if not can_play(id, i): return false
 	hand.remove_at(hand_index)
+	changed.clear()
 	var c: Dictionary = Data.CARDS[id]
-	var p = plots[i]
-	match c.type:
-		"base", "troop", "tower", "building":
-			if p == null:
-				plots[i] = {"id": id, "lvl": 1, "atk": 1.0, "hp": 1.0, "haste": 1.0, "count": 0, "leech": 0.0, "poison": 0.0, "splash": 0.0}
-			else:
-				p.lvl += 1
-		"enchant":
-			p[c.effect] += c.value
-		"tome":
-			match c.effect:
-				"level": p.lvl += 1
-				"count": p.count += int(c.value)
-				"meteor": meteors += int(c.value)
-				"sacrifice":
-					for j in neighbor_indices(i):
-						plots[j].atk += c.value
-						plots[j].hp += c.value
-					plots[i] = null
+	if c.type in ["base", "troop", "tower", "building"]:
+		if plots[i] == null: plots[i] = {"id": id, "lvl": 1, "atk": 1.0, "hp": 1.0, "haste": 1.0, "count": 0, "count_f": 0.0, "fx": [], "marks": []}
+		else: plots[i].lvl += 1
+		return true
+	if c.type == "enchant":
+		plots[i].marks.append(id)
+		for e in c.effects:
+			if e.when != "play": plots[i].fx.append(e)
+		Effects.run_kingdom(self, c.effects.filter(func(e): return e.when == "play"), i)
+		return true
+	Effects.run_kingdom(self, c.effects, i)
 	return true
 
 func discard(hand_index: int) -> bool:
-	if Data.CARDS[hand[hand_index]].type == "base": return false
+	var c: Dictionary = Data.CARDS[hand[hand_index]]
+	if c.type == "base": return false
+	gold += discard_value(hand[hand_index])
 	hand.remove_at(hand_index)
-	gold += 5
 	return true
 
+static func discard_value(id: String) -> int:
+	return [4, 7, 12, 20][Data.RARITIES.find(Data.CARDS[id].rarity)]
+
 func ready_to_fight() -> bool:
-	return has_base() and hand.size() <= Data.HAND_LIMIT
+	return has_base() and hand.size() <= Data.HAND_LIMIT and queue.is_empty()
 
 func make_battle() -> Battle:
 	var b := Battle.new()
-	b.setup(plots, COLS, plot_pos, year, enemy, decrees, meteors, rng.randi())
+	last_worth = enemy_worth()
+	b.setup(self)
 	meteors = 0
+	freeze_next = 0.0
 	return b
 
-func finish_battle(won: bool) -> void:
+## 전투가 끝난 뒤 할 일을 queue에 순서대로 넣는다.
+func finish_battle(b: Battle) -> void:
+	var won := b.won
+	gold += b.gold_found
+	message = ""
+	var prize := bounty.duplicate()
+	bounty.clear()
+	enemy_next = 0.0
 	if won:
-		gold += 10
-		if year >= Data.FINAL_YEAR: victory = true
-	else: lives -= 1
+		gold += 10 + year / 2
+		if year >= Data.FINAL_YEAR:
+			victory = true
+			return
+		var bonus := 3.0 if war.has(enemy) else 0.0
+		if year in Data.BOSS_YEARS:
+			queue.append({"t": "pick", "options": roll_options(3, [enemy], "rare", 1.0), "count": loot_count, "title": "왕의 보물을 고르세요"})
+			queue.append({"t": "unlock", "n": 1})
+		else: queue.append({"t": "pick", "options": roll_options(3, [enemy], "common", bonus), "count": loot_count, "title": "전리품을 고르세요"})
+		if not prize.is_empty(): Effects.run_kingdom(self, prize, -1)
+	else:
+		lives -= 1
+		if lives <= 0 or year >= Data.FINAL_YEAR: return
+	var what: String = Data.CALENDAR.get(year, "event")
+	match what:
+		"shop":
+			var stock := roll_options(5, Data.KINGS.keys() + ["neutral"], "common", 1.5)
+			queue.append({"t": "shop", "options": stock, "sold": []})
+		"council":
+			var ids := Data.DECREES.keys()
+			shuffle(ids)
+			queue.append({"t": "council", "options": ids.slice(0, 3)})
+		"diplomat":
+			var ks := Data.KINGS.keys().filter(func(k): return k != king)
+			shuffle(ks)
+			queue.append({"t": "diplomat", "options": ks.slice(0, 3)})
+		"frontier": queue.append({"t": "event", "id": "frontier"})
+		_:
+			if year not in Data.BOSS_YEARS: queue.append({"t": "event", "id": _random_event()})
+
+func _random_event() -> String:
+	var pool := Data.EVENTS.keys().filter(func(id): return not Data.EVENTS[id].get("fixed", false) and not seen_events.has(id))
+	if pool.is_empty():
+		seen_events.clear()
+		return _random_event()
+	var id: String = pool[rng.randi() % pool.size()]
+	seen_events.append(id)
+	return id
 
 func is_over() -> bool:
 	return lives <= 0
 
-func loot_options() -> Array:
-	return _pick(Data.KINGS[enemy].deck, 3)
+# ---------------------------------------------------------------- 고르기
 
-func shop_options() -> Array:
-	var pool := []
-	for k in Data.KINGS: pool += Data.KINGS[k].deck
-	return _pick(pool, 4)
+func take_pick(i: int) -> void:
+	var s: Dictionary = queue[0]
+	if not s.has("taken"): s.taken = []
+	if s.taken.has(i): return
+	s.taken.append(i)
+	hand.append(s.options[i])
+	if s.taken.size() >= mini(s.count, s.options.size()): queue.pop_front()
 
-func decree_options() -> Array:
-	return _pick(Data.DECREES.keys(), 3)
+func can_choose(choice: Dictionary) -> bool:
+	return gold >= int(choice.get("cost", 0)) and lives >= int(choice.get("need_lives", 0))
 
-func _pick(from: Array, n: int) -> Array:
-	var pool := []
-	for x in from:
-		if not pool.has(x): pool.append(x)
-	var out := []
-	while out.size() < n and not pool.is_empty():
-		out.append(pool.pop_at(rng.randi() % pool.size()))
-	return out
+func choose_event(i: int) -> void:
+	var choice: Dictionary = Data.EVENTS[queue[0].id].choices[i]
+	if not can_choose(choice): return
+	queue.pop_front()
+	gold -= int(choice.get("cost", 0))
+	changed.clear()
+	message = ""
+	Effects.run_kingdom(self, choice.effects, -1)
 
 func price(id: String) -> int:
-	return 18 if Data.CARDS[id].type in ["enchant", "tome"] else 14
+	return Data.PRICES[Data.CARDS[id].rarity]
 
-func take_decree(id: String) -> void:
+func buy(i: int) -> bool:
+	var s: Dictionary = queue[0]
+	var cost := price(s.options[i])
+	if s.sold.has(i) or gold < cost: return false
+	gold -= cost
+	s.sold.append(i)
+	hand.append(s.options[i])
+	return true
+
+func take_decree(i: int) -> void:
+	var id: String = queue.pop_front().options[i]
 	decrees[id] = int(decrees.get(id, 0)) + 1
-	match id:
-		"draft":
-			for p in plots:
-				if p != null and Data.CARDS[p.id].type == "troop": p.count += 2
-		"rebuild": lives += 1
-		"treasury": gold += 40
-		"gentry":
-			var can := plots.filter(func(p): return p != null and p.lvl < Data.MAX_LEVEL)
-			for p in _pick_plots(can, 3): p.lvl += 1
+	changed.clear()
+	Effects.run_kingdom(self, Data.DECREES[id].effects, -1)
 
-func _pick_plots(from: Array, n: int) -> Array:
-	var out := []
-	while out.size() < n and not from.is_empty():
-		out.append(from.pop_at(rng.randi() % from.size()))
-	return out
+func diplomacy(i: int, make_peace: bool) -> void:
+	var k: String = queue.pop_front().options[i]
+	if make_peace: peace.append(k)
+	else: war.append(k)
 
-func expand() -> void:
-	open_cols = mini(COLS, open_cols + 1)
+func skip() -> void:
+	queue.pop_front()
