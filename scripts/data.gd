@@ -7,7 +7,7 @@ const BOSS_YEARS := [7, 14, 20]
 ## 전투가 끝난 뒤 열리는 행사. 나머지 해에는 무작위 이벤트가 열린다.
 const CALENDAR := {
 	3: "shop", 4: "council", 5: "frontier", 6: "diplomat", 9: "shop", 10: "council",
-	11: "frontier", 15: "shop", 16: "council", 17: "frontier", 18: "shop",
+	13: "frontier", 15: "shop", 16: "council", 18: "shop",
 }
 const MAX_LEVEL := 3
 const HAND_LIMIT := 2
@@ -88,14 +88,26 @@ static func stat(id: String, key: String, lvl: int) -> float:
 	var v = s.get(key, 0)
 	return float(v[clampi(lvl - 1, 0, v.size() - 1)]) if v is Array else float(v)
 
+static func weight(id: String) -> float:
+	return float(CARDS[id].get("weight", 1.0))
+
 static func is_fighter(id: String) -> bool:
 	return CARDS[id].type in ["base", "troop", "tower"]
 
-static func stat_text(id: String, lvl: int, plot = null) -> String:
+## 능력치 창에 보여 줄 값. 효과로 얻은 치명타도 합친다.
+static func sheet(id: String, lvl: int, plot = null, extra: Array = []) -> Dictionary:
 	var a: float = plot.atk if plot != null else 1.0
 	var h: float = plot.hp if plot != null else 1.0
-	var n: int = plot.count if plot != null else 0
-	match CARDS[id].type:
-		"troop": return "병사 %d  체력 %d  공격 %d" % [int(stat(id, "count", lvl)) + n, roundi(stat(id, "hp", lvl) * h), roundi(stat(id, "atk", lvl) * a)]
-		"tower", "base": return "공격 %d  간격 %s초" % [roundi(stat(id, "atk", lvl) * a), str(snappedf(stat(id, "cd", lvl), 0.01))]
-	return ""
+	var haste: float = plot.haste if plot != null else 1.0
+	var crit := stat(id, "crit", lvl) + Effects.crit_of(CARDS[id].effects, lvl) + Effects.crit_of(extra, 1)
+	if plot != null: crit += Effects.crit_of(plot.fx, 1)
+	var troop: bool = CARDS[id].type == "troop"
+	return {
+		"count": int(stat(id, "count", lvl)) + (int(plot.count) if plot != null else 0) if troop else 0,
+		"hp": str(roundi(stat(id, "hp", lvl) * h)) if troop else "-",
+		"armor": str(roundi(stat(id, "armor", lvl) + (float(plot.get("armor", 0)) if plot != null else 0.0))) if troop else "-",
+		"atk": str(roundi(stat(id, "atk", lvl) * a)),
+		"rate": "자폭" if CARDS[id].stats.get("suicide", false) else "%.2f/초" % (haste / stat(id, "cd", lvl)),
+		"speed": str(roundi(stat(id, "speed", lvl))) if troop else "고정",
+		"crit": "%d%%" % roundi(minf(1.0, crit) * 100),
+	}

@@ -5,12 +5,12 @@
  "trait": [{"when": "death", "do": "explode", "value": 0.8, "radius": 20}]},
 "cards": [
  {"id": "castle_fire", "name": "용암 성", "rarity": "common", "type": "base", "stats": {"atk": [13, 23, 38], "cd": 1.3, "range": 230, "shot": "fire"}, "effects": [{"when": "hit", "do": "splash", "value": [20, 24, 30]}]},
- {"id": "imp", "name": "임프", "rarity": "common", "type": "troop", "stats": {"count": [4, 6, 9], "hp": [28, 36, 46], "atk": [8, 11, 14], "cd": 0.9, "range": 70, "speed": 40, "shot": "ember"}, "effects": []},
- {"id": "bomber", "name": "폭탄병", "rarity": "common", "type": "troop", "stats": {"count": [2, 4, 6], "hp": [40, 52, 68], "atk": [34, 46, 62], "cd": 0.2, "range": 12, "speed": 44, "suicide": true}, "effects": [{"when": "death", "do": "explode", "value": 1.0, "radius": 28}]},
+ {"id": "imp", "name": "임프", "rarity": "common", "type": "troop", "stats": {"count": [4, 6, 9], "hp": [28, 36, 46], "atk": [8, 11, 14], "cd": 0.9, "range": 70, "speed": 42, "armor": [0, 1, 2], "crit": [0.05, 0.08, 0.12], "shot": "ember"}, "effects": []},
+ {"id": "bomber", "name": "폭탄병", "rarity": "common", "type": "troop", "stats": {"count": [2, 4, 6], "hp": [40, 52, 68], "atk": [34, 46, 62], "cd": 0.2, "range": 12, "speed": 45, "armor": [4, 6, 8], "suicide": true}, "effects": [{"when": "death", "do": "explode", "value": 1.0, "radius": 28}]},
  {"id": "altar", "name": "불의 제단", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "haste", "to": "neighbors", "value": [0.06, 0.10, 0.15]}]},
  {"id": "firetower", "name": "화염탑", "rarity": "uncommon", "type": "tower", "stats": {"atk": [20, 36, 60], "cd": 1.6, "range": 260, "shot": "fire"}, "effects": [{"when": "hit", "do": "splash", "value": 26}]},
  {"id": "ember", "name": "불꽃 인장", "rarity": "uncommon", "type": "enchant", "effects": [{"when": "hit", "do": "splash", "value": 17}]},
  {"id": "meteor", "name": "운석", "rarity": "uncommon", "type": "tome", "effects": [{"when": "play", "do": "meteor", "value": 8}]},
- {"id": "hellhound", "name": "지옥견", "rarity": "rare", "type": "troop", "stats": {"count": [3, 5, 7], "hp": [80, 105, 135], "atk": [20, 27, 36], "cd": 0.6, "range": 13, "speed": 62}, "effects": [{"when": "kill", "do": "explode", "value": 0.8, "radius": 22}]},
+ {"id": "hellhound", "name": "지옥견", "rarity": "rare", "type": "troop", "stats": {"count": [3, 5, 7], "hp": [80, 105, 135], "atk": [20, 27, 36], "cd": 0.6, "range": 13, "speed": 64, "armor": [8, 12, 16]}, "effects": [{"when": "kill", "do": "explode", "value": 0.8, "radius": 22}]},
  {"id": "phoenix", "name": "불사조의 깃", "rarity": "legendary", "type": "enchant", "effects": [{"when": "death", "do": "explode", "value": 2.0, "radius": 30}, {"when": "death", "do": "rebirth", "value": 0.7}]}
 ]}

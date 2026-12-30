@@ -45,6 +45,18 @@ func _run() -> void:
 					continue
 				await _hover(Vector2(2, 200))
 				await _shot("manage%d" % main.game.year)
+				if main.game.year in [1, 8]:
+					for q in 25:
+						if main.game.plots[q] == null: continue
+						await _hover(Game.plot_pos(q))
+						await _shot("sheet%d_%s" % [main.game.year, Data.CARDS[main.game.plots[q].id].type])
+					await _hover(Vector2(470, 125))
+					await _shot("sheet%d_foe" % main.game.year)
+					main.menu = true
+					await _hover(Vector2(2, 200))
+					await _shot("menu")
+					main.menu = false
+					await _hover(Vector2(2, 200))
 				if a.size() > 3:
 					for p in main.game.plots:
 						if p != null: p.atk = 12.0

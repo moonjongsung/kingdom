@@ -18,6 +18,8 @@ class U:
 	var hp := 1.0
 	var maxhp := 1.0
 	var shield := 0.0
+	var armor := 0.0
+	var crit := 0.0
 	var atk := 1.0
 	var cd := 1.0
 	var t := 0.0
@@ -82,7 +84,7 @@ static func enemy_level(year: int) -> int:
 	return 1 if year < 6 else (2 if year < 13 else 3)
 
 static func enemy_power(year: int) -> float:
-	return 0.82 * pow(1.075, year - 1)
+	return 0.78 * pow(1.075, year - 1)
 
 ## 이번 해 적 구성: [{id, lvl, n}]
 static func army(king: String, ally: String, year: int) -> Array:
@@ -175,6 +177,7 @@ func _attach(fx: Dictionary, e: Dictionary, lvl: int, via: String, once: Array, 
 
 func _boost(u: U, p: Dictionary) -> void:
 	u.atk *= p.atk
+	u.armor += p.armor
 	u.maxhp *= p.hp
 	u.hp = u.maxhp
 	u.cd /= p.haste
@@ -206,6 +209,7 @@ func _enemy_army(game: Game) -> void:
 		b.hp = b.maxhp
 		b.atk = 26.0 * power * (0.8 + 0.2 * b.lvl)
 		b.cd = 1.2
+		b.armor = 10.0 + year
 		b.reach = 24.0
 		b.speed = 18.0
 		b.radius = 11.0
@@ -229,8 +233,12 @@ func make(side: int, id: String, lvl: int, fx: Dictionary) -> U:
 	u.speed = Data.stat(id, "speed", lvl) * rng.randf_range(0.92, 1.08)
 	u.radius = s.get("size", 5)
 	u.shot = s.get("shot", "")
+	u.armor = Data.stat(id, "armor", lvl)
+	u.crit = Data.stat(id, "crit", lvl)
 	u.suicide = s.get("suicide", false)
 	u.fx = fx
+	for x in fx.get("hit", []):
+		if x[0].do == "crit": u.crit += Effects.value_of(x[0], x[1])
 	u.timers = _timers(fx)
 	u.face = 1 if side == 0 else -1
 	u.think = rng.randf() * 0.2
@@ -428,6 +436,11 @@ func freeze(u: U, seconds: float) -> void:
 	if u.freeze_t <= 0: events.append({"t": "freeze", "pos": u.pos})
 	u.freeze_t = maxf(u.freeze_t, seconds * (0.4 if u.boss else 1.0))
 
+func knock(u: U, dist: float) -> void:
+	if u.dead or u.boss: return
+	var away := -FORWARD if u.side == 1 else FORWARD
+	u.pos = _inside(u.pos + away * dist * 5.0 / maxf(5.0, u.radius))
+
 func _shoot(u: U, target: U) -> void:
 	var s := Shot.new()
 	s.kind = u.shot
@@ -458,9 +471,13 @@ func _shots_step(dt: float, fatigue: float) -> void:
 
 ## 공격 한 번: 피해를 주고 "공격할 때" 효과를 일으킨다
 func strike(from: U, target: U, at: Vector2, dmg: float) -> void:
-	if target != null: damage(from, target, dmg)
+	var crit := target != null and from.crit > 0 and rng.randf() < from.crit
+	if crit:
+		dmg *= 2.0
+		events.append({"t": "crit", "pos": target.pos})
+	if target != null: damage(from, target, dmg, crit)
 	for x in from.fx.get("hit", []):
-		if target == null and x[0].do != "splash": continue
+		if x[0].do == "crit" or (target == null and x[0].do != "splash"): continue
 		Effects.fire(_ctx(x[0], x[1], from, target, dmg, at))
 
 func blast(from: U, at: Vector2, r: float, dmg: float, skip: U = null) -> void:
@@ -469,6 +486,8 @@ func blast(from: U, at: Vector2, r: float, dmg: float, skip: U = null) -> void:
 
 func damage(from: U, o: U, dmg: float, big: bool = false) -> void:
 	if o.dead: return
+	# 방어력 100이면 피해가 절반
+	dmg *= 100.0 / (100.0 + maxf(0, o.armor))
 	var left := dmg
 	if o.shield > 0:
 		var used := minf(o.shield, left)

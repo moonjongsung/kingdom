@@ -41,6 +41,7 @@ const LEAF := ["e6f7a0", "6cbf52", "357a48"]
 const STEEL := ["ffffff", "ffd75e", "93a3b8"]
 const BLOOD := ["f4eedb", "dc4a4a", "8f2a48"]
 const SPORE := ["e6f7a0", "b8d84a", "6cbf52", "357a48"]
+const WATER := ["ffffff", "7ae6dc", "4a7ede", "2b4a99"]
 const ICE := ["ffffff", "c8f4ff", "7ae6dc", "4a7ede"]
 const BOLT := ["ffffff", "fff6a8", "ffd75e", "a568d8"]
 const GOLD := ["ffffff", "ffd75e", "f08a34"]
@@ -159,6 +160,8 @@ func on_event(e: Dictionary) -> String:
 					mark("ring", at + Vector2(0, -4), 0.2, 8).color = Color("7ae6dc")
 				"leaf": burst(at + Vector2(0, -5), 5, LEAF, 45, 0.45, 2, 60)
 				"ember": burst(at + Vector2(0, -4), 4, FIRE, 45, 0.3, 2)
+				"blood": burst(at + Vector2(0, -5), 6, BLOOD, 50, 0.4, 2, 160)
+				"water": burst(at + Vector2(0, -5), 7, WATER, 55, 0.4, 2, 170)
 				"ice": burst(at + Vector2(0, -5), 5, ICE, 50, 0.4, 2, 90)
 				"coin": burst(at + Vector2(0, -5), 4, GOLD, 60, 0.4, 2, 160)
 				"beam", "bolt_l": burst(at + Vector2(0, -5), 5, BOLT, 70, 0.25, 2, 0)
@@ -176,6 +179,13 @@ func on_event(e: Dictionary) -> String:
 		"freeze":
 			burst(at + Vector2(0, -6), 4, ICE, 35, 0.4, 2, 40)
 			return ""
+		"wave":
+			for i in 4:
+				var m := mark("ring", at + Vector2(i * 40, i * 20), 0.7, 90 + i * 40)
+				m.color = Color("7ae6dc")
+			burst(at + Vector2(120, 70), 60, WATER, 190, 0.8, 3, 120, 60)
+			shake = maxf(shake, 4.0)
+			return "boom"
 		"crit":
 			mark("star", at + Vector2(0, -6), 0.16, 10)
 			return ""

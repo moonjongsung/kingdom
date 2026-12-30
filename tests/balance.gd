@@ -14,6 +14,7 @@ func _init() -> void:
 	var fights := 0
 	var total := 0.0
 	var land := 0
+	var earned := 0
 	var losses := {}
 	var worth := {}
 	for s in int(a[2]):
@@ -35,7 +36,9 @@ func _init() -> void:
 			fights += 1
 			total += b.time
 			if not b.won: losses[g.year] = losses.get(g.year, 0) + 1
+			var had := g.gold
 			g.finish_battle(b)
+			earned += g.gold - had
 			if g.is_over() or g.victory: break
 			Bot.resolve(g, smart)
 			g.next_year()
@@ -43,5 +46,6 @@ func _init() -> void:
 		years += g.year
 		land += g.open.count(true)
 	losses.sort()
+	print("GOLD %s %.0f" % [k, float(earned) / done])
 	print("RESULT %s %s: %d판 완주 %d%% 평균 %.1f년 땅 %.1f칸 전투 %.0f초 패배 %s 전력(우리:적) %s" % [k, a[1], done, wins * 100 / done, float(years) / done, float(land) / done, total / fights, losses, worth])
 	quit()

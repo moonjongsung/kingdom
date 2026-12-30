@@ -28,6 +28,7 @@ const INFO := {
 	"atk": {"kind": "kingdom", "needs": "fighter", "text": "공격력 {v}", "fmt": "pct"},
 	"hp": {"kind": "kingdom", "needs": "troop", "text": "체력 {v}", "fmt": "pct"},
 	"haste": {"kind": "kingdom", "needs": "fighter", "text": "공격 속도 {v}", "fmt": "pct"},
+	"armor": {"kind": "kingdom", "needs": "troop", "text": "방어력 {v}", "fmt": "num"},
 	"count": {"kind": "kingdom", "needs": "troop", "text": "병사 {v}", "fmt": "num"},
 	"level": {"kind": "kingdom", "needs": "level", "text": "레벨 {v}", "fmt": "num"},
 	"destroy": {"kind": "kingdom", "needs": "movable", "text": "없앱니다", "fmt": "none"},
@@ -38,7 +39,7 @@ const INFO := {
 	"income": {"kind": "kingdom", "text": "해마다 골드 {v}", "fmt": "num"},
 	"luck": {"kind": "kingdom", "text": "높은 등급이 더 잘 나옵니다", "fmt": "none"},
 	"draw": {"kind": "kingdom", "text": "내 왕의 카드 {n}장", "fmt": "num"},
-	"pick": {"kind": "kingdom", "text": "카드 {n}장 중 하나를 고릅니다", "fmt": "num"},
+	"pick": {"kind": "kingdom", "text": "{kinds} {n}장 중 하나를 고릅니다", "fmt": "num"},
 	"unlock": {"kind": "kingdom", "text": "잠긴 땅 {n}칸을 엽니다", "fmt": "num"},
 	"meteor": {"kind": "kingdom", "text": "다음 전투에 운석 {n}개가 떨어집니다", "fmt": "num"},
 	"freeze_next": {"kind": "kingdom", "text": "다음 전투에서 적이 {n}초 동안 얼어붙습니다", "fmt": "num"},
@@ -59,7 +60,10 @@ const INFO := {
 	"repair": {"kind": "unit", "text": "피해의 {n}만큼 성을 수리", "fmt": "pct"},
 	"splash": {"kind": "unit", "text": "주변까지 피해", "fmt": "none"},
 	"chain": {"kind": "unit", "text": "다른 적 {n}명에게 번개가 튐", "fmt": "num"},
-	"crit": {"kind": "unit", "text": "{n} 확률로 2.5배 피해", "fmt": "pct"},
+	"crit": {"kind": "unit", "text": "치명타 확률 +{n} (피해 2배)", "fmt": "pct"},
+	"execute": {"kind": "unit", "text": "체력이 {n} 아래인 적을 처형", "fmt": "pct"},
+	"sunder": {"kind": "unit", "text": "적 방어력 {n} 깎기", "fmt": "num"},
+	"knock": {"kind": "unit", "text": "적을 {n}만큼 밀어냄", "fmt": "num"},
 	"shield": {"kind": "unit", "text": "체력의 {n}만큼 보호막", "fmt": "pct"},
 	"heal_self": {"kind": "unit", "text": "체력 {n} 회복", "fmt": "pct"},
 	"heal_all": {"kind": "unit", "text": "모든 아군의 체력 {n} 회복", "fmt": "pct"},
@@ -73,6 +77,7 @@ const INFO := {
 	"castle_hp": {"kind": "battle", "text": "성 체력 {v}", "fmt": "pct"},
 	"freeze_all": {"kind": "battle", "text": "모든 적을 {n} 동안 얼림", "fmt": "sec"},
 	"slow_all": {"kind": "battle", "text": "모든 적을 {n} 동안 느리게", "fmt": "sec"},
+	"knock_all": {"kind": "battle", "text": "파도가 모든 적을 {n}만큼 밀어냄", "fmt": "num"},
 	"strike": {"kind": "battle", "text": "무작위 적에게 벼락 (성 공격력의 {n})", "fmt": "pct"},
 }
 
@@ -105,8 +110,18 @@ static func describe(e: Dictionary, lvl: int = 1) -> String:
 	var out: String = WHEN.get(e.get("when", "play"), "") + to + info.text
 	out = out.replace("{v}", signed).replace("{n}", n).replace("{every}", str(e.get("every", 1)).trim_suffix(".0")).replace("{targets}", str(int(e.get("targets", 1))))
 	if e.has("card"): out = out.replace("{card}", Data.CARDS[e.card].name)
+	if e.do == "pick":
+		var kinds: Array = e.get("types", []).map(func(t): return Data.TYPE_NAMES[t])
+		out = out.replace("{kinds}", " 또는 ".join(kinds) + " 카드" if not kinds.is_empty() else "카드")
+		if int(e.get("luck", 0)) > 0: out = "등급이 훨씬 잘 나오는 " + out
 	if e.do == "pick" and e.has("rarity"): out = "%s 이상 " % Data.RARITY_NAMES[e.rarity] + out
 	return out
+
+static func crit_of(list: Array, lvl: int) -> float:
+	var sum := 0.0
+	for e in list:
+		if e.do == "crit" and e.get("when", "") == "hit" and e.get("to", "self") == "self": sum += value_of(e, lvl)
+	return sum
 
 static func describe_all(list: Array, lvl: int = 1) -> Array:
 	return list.map(func(e): return describe(e, lvl))
@@ -163,6 +178,7 @@ static func run_kingdom(game: Game, list: Array, plot: int, lvl: int = 1, mult: 
 
 static func do_atk(c: Ctx) -> void: c.game.plots[c.plot].atk += c.v
 static func do_hp(c: Ctx) -> void: c.game.plots[c.plot].hp = maxf(0.3, c.game.plots[c.plot].hp + c.v)
+static func do_armor(c: Ctx) -> void: c.game.plots[c.plot].armor += c.v
 static func do_haste(c: Ctx) -> void: c.game.plots[c.plot].haste += c.v
 static func do_level(c: Ctx) -> void: c.game.plots[c.plot].lvl = clampi(c.game.plots[c.plot].lvl + int(c.v), 1, Data.MAX_LEVEL)
 static func do_destroy(c: Ctx) -> void: c.game.plots[c.plot] = null
@@ -230,10 +246,17 @@ static func do_chain(c: Ctx) -> void:
 		seen.append(next)
 		from = next.pos
 		c.battle.damage(c.unit, next, c.dmg * 0.6)
-static func do_crit(c: Ctx) -> void:
-	if c.target != null and not c.target.dead and c.battle.rng.randf() < c.v:
-		c.battle.events.append({"t": "crit", "pos": c.target.pos})
-		c.battle.damage(c.unit, c.target, c.dmg * 1.5, true)
+## 치명타는 병사를 만들 때 확률로 더해 둔다 (Battle.strike가 굴린다)
+static func do_crit(c: Ctx) -> void: c.unit.crit += c.v
+static func do_execute(c: Ctx) -> void:
+	if c.target.dead or c.target.boss or c.target.hp > c.target.maxhp * c.v: return
+	c.battle.events.append({"t": "crit", "pos": c.target.pos})
+	c.battle.damage(c.unit, c.target, 99999.0)
+static func do_sunder(c: Ctx) -> void: c.target.armor = maxf(0, c.target.armor - c.v)
+static func do_knock(c: Ctx) -> void: c.battle.knock(c.target, c.v)
+static func do_knock_all(c: Ctx) -> void:
+	for o in c.battle.sides[1 - c.side]: c.battle.knock(o, c.v)
+	c.battle.events.append({"t": "wave", "pos": c.battle.castle_pos})
 static func do_shield(c: Ctx) -> void: c.unit.shield += c.unit.maxhp * c.v
 static func do_heal_self(c: Ctx) -> void: c.battle.heal(c.unit, c.v)
 static func do_heal_all(c: Ctx) -> void:

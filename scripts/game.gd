@@ -100,8 +100,17 @@ func roll_card(kings: Array, at_least: String = "common", bonus: float = 0.0, ty
 			for id in Data.POOLS[k]:
 				var c: Dictionary = Data.CARDS[id]
 				if c.rarity == Data.RARITIES[r] and not skip.has(id) and (types.is_empty() or c.type in types): pool.append(id)
-		if not pool.is_empty(): return pool[rng.randi() % pool.size()]
+		if not pool.is_empty(): return _weighted(pool)
 	return "tax"
+
+func _weighted(pool: Array) -> String:
+	var sum := 0.0
+	for id in pool: sum += Data.weight(id)
+	var x := rng.randf() * sum
+	for id in pool:
+		x -= Data.weight(id)
+		if x <= 0: return id
+	return pool[-1]
 
 func roll_options(n: int, kings: Array, at_least: String = "common", bonus: float = 0.0, types: Array = []) -> Array:
 	var out := []
@@ -163,6 +172,12 @@ func my_worth() -> int:
 func has_base() -> bool:
 	return plots.any(func(p): return p != null and Data.CARDS[p.id].type == "base")
 
+func population() -> int:
+	var n := 0
+	for p in plots:
+		if p != null and Data.CARDS[p.id].type == "troop": n += int(Data.stat(p.id, "count", p.lvl)) + int(p.count)
+	return n
+
 func neighbor_indices(i: int) -> Array:
 	return _around(i).filter(func(j): return plots[j] != null)
 
@@ -211,7 +226,7 @@ func play(hand_index: int, i: int) -> bool:
 	changed.clear()
 	var c: Dictionary = Data.CARDS[id]
 	if c.type in ["base", "troop", "tower", "building"]:
-		if plots[i] == null: plots[i] = {"id": id, "lvl": 1, "atk": 1.0, "hp": 1.0, "haste": 1.0, "count": 0, "count_f": 0.0, "fx": [], "marks": []}
+		if plots[i] == null: plots[i] = {"id": id, "lvl": 1, "atk": 1.0, "hp": 1.0, "haste": 1.0, "armor": 0.0, "count": 0, "count_f": 0.0, "fx": [], "marks": []}
 		else: plots[i].lvl += 1
 		return true
 	if c.type == "enchant":
@@ -231,7 +246,7 @@ func discard(hand_index: int) -> bool:
 	return true
 
 static func discard_value(id: String) -> int:
-	return [4, 7, 12, 20][Data.RARITIES.find(Data.CARDS[id].rarity)]
+	return [2, 3, 5, 8][Data.RARITIES.find(Data.CARDS[id].rarity)]
 
 func ready_to_fight() -> bool:
 	return has_base() and hand.size() <= Data.HAND_LIMIT and queue.is_empty()
@@ -253,14 +268,13 @@ func finish_battle(b: Battle) -> void:
 	bounty.clear()
 	enemy_next = 0.0
 	if won:
-		gold += 10 + year / 2
+		gold += win_gold()
 		if year >= Data.FINAL_YEAR:
 			victory = true
 			return
 		var bonus := 3.0 if war.has(enemy) else 0.0
 		if year in Data.BOSS_YEARS:
 			queue.append({"t": "pick", "options": roll_options(3, [enemy], "rare", 1.0), "count": loot_count, "title": "왕의 보물을 고르세요"})
-			queue.append({"t": "unlock", "n": 1})
 		else: queue.append({"t": "pick", "options": roll_options(3, [enemy], "common", bonus), "count": loot_count, "title": "전리품을 고르세요"})
 		if not prize.is_empty(): Effects.run_kingdom(self, prize, -1)
 	else:
@@ -291,6 +305,20 @@ func _random_event() -> String:
 	var id: String = pool[rng.randi() % pool.size()]
 	seen_events.append(id)
 	return id
+
+func win_gold() -> int:
+	return 6 + year / 3
+
+## 성의 최대 체력 (화면 표시용)
+func castle_health() -> int:
+	var k := 1.0 + castle_bonus
+	for e in global_fx:
+		if e.do == "castle_hp": k += Effects.value_of(e, 1)
+	for p in plots:
+		if p == null: continue
+		for e in Data.CARDS[p.id].effects:
+			if e.do == "castle_hp": k += Effects.value_of(e, p.lvl)
+	return roundi((320.0 + 45.0 * (year - 1)) * k)
 
 func is_over() -> bool:
 	return lives <= 0

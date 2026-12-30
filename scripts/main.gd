@@ -22,6 +22,7 @@ var battle: Battle
 var fx := Fx.new()
 var sfx := Sfx.new()
 var font: Font
+var menu := false       # ESC 메뉴가 열려 있으면 게임이 멈춘다
 var phase := "title"   # title, manage, battle, result, after, end
 var clock := 0.0
 var speed := 1
@@ -106,6 +107,9 @@ func _process(delta: float) -> void:
 	toast_t = maxf(0, toast_t - delta)
 	banner_t = maxf(0, banner_t - delta)
 	slide = move_toward(slide, 0, delta * maxf(300, absf(slide) * 9))
+	if menu:
+		queue_redraw()
+		return
 	if phase == "battle":
 		if wait > 0: wait -= delta
 		else:
@@ -171,14 +175,16 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
 		selected = -1
 		dragging = false
-	elif e is InputEventMouseButton and e.pressed and phase == "title":
+	elif e is InputEventMouseButton and e.pressed and phase == "title" and not menu:
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: turn(1)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP: turn(-1)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
-			KEY_ESCAPE: selected = -1
-			KEY_LEFT: if phase == "title": turn(-1)
-			KEY_RIGHT: if phase == "title": turn(1)
+			KEY_ESCAPE:
+				if selected >= 0: selected = -1
+				else: menu = not menu
+			KEY_LEFT: if phase == "title" and not menu: turn(-1)
+			KEY_RIGHT: if phase == "title" and not menu: turn(1)
 			KEY_M:
 				sfx.muted = not sfx.muted
 				_say("소리 끔" if sfx.muted else "소리 켬")
@@ -186,7 +192,8 @@ func _input(e: InputEvent) -> void:
 				var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 			KEY_SPACE, KEY_ENTER:
-				if phase == "title": new_run(Data.KINGS.keys()[pick_king])
+				if menu: menu = false
+				elif phase == "title": new_run(Data.KINGS.keys()[pick_king])
 				elif phase == "manage": start_battle()
 				elif phase == "result": _after_result()
 
@@ -196,6 +203,7 @@ func _press() -> void:
 			sfx.play("click")
 			hits[i].call.call()
 			return
+	if menu: return
 	var s := step_now()
 	if not s.is_empty():
 		if s.t == "unlock": unlock_at(Game.plot_at(mouse))
@@ -273,7 +281,7 @@ func play_selected(plot: int) -> void:
 	_advance()
 
 func _why_not(id: String, plot: int) -> String:
-	if not game.open[plot]: return "잠긴 땅이에요. 개척 카드나 이벤트로 열 수 있어요"
+	if not game.open[plot]: return "잠긴 땅이에요. 개척 카드나 변방 이벤트로 열 수 있어요"
 	var p = game.plots[plot]
 	var type: String = Data.CARDS[id].type
 	if type in ["enchant", "tome"]: return "이 칸에는 쓸 수 없어요"
@@ -439,32 +447,115 @@ func draw_card(id: String, at: Vector2, glow: bool = false, dim: bool = false) -
 			if x > 2 and x < CARD.x - 8: draw_rect(Rect2(at.x + floorf(x), at.y + y, 6, 2), Color(1, 0.95, 0.7, 0.22))
 	if dim: draw_rect(Rect2(at, CARD), Color(0.05, 0.03, 0.08, 0.7))
 
-func card_tip(id: String, plot = null) -> Array:
-	var c: Dictionary = Data.CARDS[id]
+## 마우스가 가리키는 칸. 땅 위로 솟은 건물과 서 있는 병사도 맞는 칸으로 친다.
+func hover_plot(p: Vector2) -> int:
+	for i in range(24, -1, -1):
+		var q = game.plots[i]
+		if q == null: continue
+		var c := Game.plot_pos(i)
+		if Data.CARDS[q.id].type == "troop":
+			if battle == null and Rect2(c.x - 18, c.y - 16, 36, 24).has_point(p): return i
+			continue
+		var im := building_image(q.id, q.lvl)
+		var at := Vector2i(p - c + Vector2(Buildings.CX + 1, Buildings.CY + 1))
+		if at.x >= 0 and at.y >= 0 and at.x < im.get_width() and at.y < im.get_height() and im.get_pixelv(at).a > 0: return i
+	return Game.plot_at(p)
+
+var images := {}
+func building_image(id: String, lvl: int) -> Image:
+	var key := id + str(lvl)
+	if not images.has(key): images[key] = Art.tex(id, "ally", lvl).get_image()
+	return images[key]
+
+func card_lines(id: String, plot = null, foe: bool = false) -> Array:
 	var lvl: int = plot.lvl if plot != null else 1
-	var out := [[c.name + ("  Lv.%d" % lvl if plot != null else ""), GOLD],
-		["%s  %s  %s" % [Data.RARITY_NAMES[c.rarity], Data.king_name(c.king), Data.TYPE_NAMES[c.type]], Data.RARITY_COLORS[c.rarity]]]
-	var s := Data.stat_text(id, lvl, plot)
-	if s != "": out.append([s, PAPER])
-	for d in Effects.describe_all(c.effects, lvl): out.append([d, PAPER])
+	var out := []
+	for d in Effects.describe_all(Data.CARDS[id].effects, lvl): out.append([d, PAPER])
 	if plot != null:
-		if plot.haste > 1.0: out.append(["공격 속도 +%d%%" % roundi((plot.haste - 1) * 100), GOOD])
-		for d in Effects.describe_all(plot.fx): out.append([d, GOOD])
-		if lvl < Data.MAX_LEVEL: out.append(["같은 카드를 겹치면 레벨 업", MUTED])
+		for d in Effects.describe_all(plot.fx): out.append([d, BAD if foe else GOOD])
+		if lvl < Data.MAX_LEVEL and not foe: out.append(["같은 카드를 겹치면 레벨 업", MUTED])
 	return out
 
+## 능력치 창: 초상화/인구, 체력/방어력, 공격력/공격속도, 이동속도/치명타
 func draw_tip() -> void:
 	if tip.is_empty(): return
-	var w := 190.0
-	var h := 9.0
-	for l in tip.lines: h += wrap_text(l[0], w - 16).split("\n").size() * 15 + 1
+	var w := 200.0
+	var card: Array = tip.get("card", [])
+	var plot = card[1] if card.size() > 1 else null
+	var lines: Array = card_lines(card[0], plot, tip.get("foe", false)) if not card.is_empty() else tip.lines
+	var fighter := not card.is_empty() and Data.is_fighter(card[0])
+	var head := 0.0 if card.is_empty() else (58.0 + (54.0 if fighter else 0.0))
+	var h := 9.0 + head
+	for l in lines: h += wrap_text(l[0], w - 16).split("\n").size() * 15 + 1
 	var at: Vector2 = tip.at
 	at.x = clampf(at.x, 4, 636 - w)
 	at.y = clampf(at.y if not tip.get("above", false) else at.y - h, 26, maxf(26, 356 - h))
 	at = at.floor()
 	panel(Rect2(at, Vector2(w, h)), Color("171124"), Color("6a5c90"))
-	var y := at.y + 6
-	for l in tip.lines: y = para(l[0], Vector2(at.x + 8, y), w - 16, l[1]) + 1
+	if not card.is_empty(): _draw_sheet(card[0], plot, at, w, tip.get("foe", false))
+	var y := at.y + 6 + head
+	for l in lines: y = para(l[0], Vector2(at.x + 8, y), w - 16, l[1]) + 1
+
+func _draw_sheet(id: String, plot, at: Vector2, w: float, foe: bool) -> void:
+	var c: Dictionary = Data.CARDS[id]
+	var lvl: int = plot.lvl if plot != null else 1
+	var kc := Data.color_of(id)
+	var rc: Color = Data.RARITY_COLORS[c.rarity]
+	var face := Rect2(at + Vector2(7, 7), Vector2(50, 50))
+	draw_rect(face.grow(1), rc)
+	draw_rect(face, INK.lerp(kc, 0.22))
+	Fx.disc(self, face.get_center(), 21, 20, INK.lerp(kc, 0.4))
+	if Art.is_unit(id):
+		var t := Art.tex(id, "enemy" if foe else "ally", lvl)
+		var k := 2 if t.get_height() <= 20 and t.get_width() <= 21 else 1
+		var s := t.get_size() * k
+		draw_texture_rect(t, Rect2((face.get_center() - s / 2).floor(), s), false)
+	elif c.type in ["enchant", "tome"]: icon(id, face.get_center(), 2)
+	else: draw_texture_rect_region(Art.tex(id, "ally", lvl), face, Rect2(8, 32 if lvl < 3 else 24, 50, 50))
+	var x := at.x + 65
+	text(c.name, Vector2(x, at.y + 7), GOLD)
+	if plot != null: text("Lv.%d" % lvl, Vector2(at.x, at.y + 7), GOLD, w - 9, HORIZONTAL_ALIGNMENT_RIGHT)
+	text("%s %s" % [Data.RARITY_NAMES[c.rarity], Data.TYPE_NAMES[c.type]], Vector2(x, at.y + 23), rc)
+	if not Data.is_fighter(id):
+		text(Data.king_name(c.king), Vector2(x, at.y + 41), kc.lerp(PAPER, 0.3))
+		return
+	var s := Data.sheet(id, lvl, plot, game.global_fx.map(func(e): return {"do": e.do, "when": e.when, "value": e.get("value", 0)}) if plot != null and not foe else [])
+	var count: String = str(s.count) if c.type == "troop" else "-"
+	if c.type == "base" and plot != null and not foe:
+		count = str(game.population())
+		s.hp = "%d" % game.castle_health()
+	text("인구", Vector2(x, at.y + 41), MUTED)
+	text(count, Vector2(x + 32, at.y + 41), PAPER)
+	draw_rect(Rect2(at.x + 7, at.y + 60, w - 14, 1), PANEL2)
+	var cells := [["체력", s.hp], ["방어력", s.armor], ["공격력", s.atk], ["공격속도", s.rate], ["이동속도", s.speed], ["치명타", s.crit]]
+	for i in 6:
+		var cx := at.x + 8 + (i % 2) * 90
+		var cy := at.y + 65 + (i / 2) * 16
+		var cw := 80.0 if i % 2 == 0 else 94.0
+		text(cells[i][0], Vector2(cx, cy), MUTED)
+		text(cells[i][1], Vector2(cx, cy), PAPER, cw, HORIZONTAL_ALIGNMENT_RIGHT)
+
+func menu_rect(i: int) -> Rect2:
+	return Rect2(250, 118 + i * 34, 140, 28)
+
+func _draw_menu() -> void:
+	hits.clear()
+	tip = {}
+	draw_rect(Rect2(0, 0, 640, 360), Color(0.04, 0.02, 0.07, 0.8))
+	var items := [["계속하기", func(): menu = false]]
+	if phase != "title":
+		items.append(["다시 하기", func():
+			menu = false
+			new_run(game.king)])
+		items.append(["왕 고르기", func():
+			menu = false
+			battle = null
+			phase = "title"])
+	items.append(["소리 켜기" if sfx.muted else "소리 끄기", func(): sfx.muted = not sfx.muted])
+	items.append(["게임 종료", func(): get_tree().quit()])
+	panel(Rect2(226, 72, 188, 60 + items.size() * 34), Color("171124"), Color("7a6a3c"))
+	text_big("잠시 멈춤", Vector2(320, 97), 2, GOLD)
+	for i in items.size(): button(menu_rect(i), items[i][0], items[i][1], true, Color("7a3040") if i == 0 else Color("2c2440"))
 
 # ---------------------------------------------------------------- 화면
 
@@ -474,6 +565,7 @@ func _draw() -> void:
 	tip = {}
 	if phase == "title":
 		_draw_title()
+		if menu: _draw_menu()
 		draw_tip()
 		return
 	var step := step_now()
@@ -499,6 +591,7 @@ func _draw() -> void:
 		var ty := 236 if phase == "manage" and step.is_empty() else 27  # 고르는 화면에서는 카드 설명과 겹치지 않게 위로
 		panel(Rect2(floorf(320 - tw / 2), ty, tw, 22))
 		text(toast, Vector2(floorf(320 - tw / 2), ty + 5), GOLD, tw, HORIZONTAL_ALIGNMENT_CENTER)
+	if menu: _draw_menu()
 	draw_tip()
 
 func _draw_title() -> void:
@@ -540,9 +633,10 @@ func _draw_title() -> void:
 			"troop": sprite(id, r.get_center() + Vector2(0, 11))
 			"enchant", "tome": icon(id, r.get_center())
 			_: draw_texture_rect_region(Art.tex(id), Rect2(x + 2, 292, 46, 50), Rect2(10, 30, 46, 50))
-		if over: tip = {"at": Vector2(x - 70, 286), "above": true, "lines": card_tip(id)}
+		if over: tip = {"at": Vector2(x - 70, 286), "above": true, "card": [id]}
 		x += 54
 	button(START, "이 왕으로 시작", new_run.bind(ids[pick_king]))
+	text("ESC 메뉴", Vector2(560, 6), MUTED)
 	text("%d / %d" % [pick_king + 1, ids.size()], Vector2(484, 274), MUTED, 132, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_king_card(id: String, at: Vector2, depth: int) -> void:
@@ -564,7 +658,8 @@ func _draw_king_card(id: String, at: Vector2, depth: int) -> void:
 func _draw_tiles() -> void:
 	var step := step_now()
 	var hot := -1
-	if phase == "manage" and step.is_empty(): hot = drop_plot(mouse) if dragging else Game.plot_at(mouse)
+	if phase == "manage" and step.is_empty(): hot = drop_plot(mouse) if dragging else (Game.plot_at(mouse) if selected >= 0 else hover_plot(mouse))
+	elif phase == "battle": hot = hover_plot(mouse)
 	elif step.get("t", "") == "unlock": hot = Game.plot_at(mouse)
 	var blink := int(clock * 4) % 2 == 0
 	for i in 25:
@@ -580,13 +675,14 @@ func _draw_tiles() -> void:
 			diamond(c, PAPER if hot == i else ((GOLD if up else GOOD) if blink else (GOLD if up else GOOD).darkened(0.25)))
 		elif hot == i and battle == null: diamond(c, PAPER if game.open[i] else MUTED)
 	if hot < 0 or selected >= 0 or not step.is_empty(): return
+	if battle != null and game.plots[hot] == null: return
 	var c := Game.plot_pos(hot)
 	if not game.open[hot]:
 		icon("lock", c - Vector2(0, 4))
-		tip = {"at": Vector2(330, 40), "lines": [["잠긴 땅", GOLD], ["개척단 카드, 변방 이벤트, 침략해 온 왕을 물리친 보상으로 열 수 있어요. 우리 땅과 맞닿은 칸부터 열립니다.", PAPER]]}
+		tip = {"at": Vector2(330, 40), "lines": [["잠긴 땅", GOLD], ["개척 카드, 변방 이벤트, 칙령으로 드물게 열 수 있어요. 우리 땅과 맞닿은 칸부터 열립니다.", PAPER]]}
 	elif game.plots[hot] != null:
 		var p: Dictionary = game.plots[hot]
-		tip = {"at": Vector2(330, 40), "lines": card_tip(p.id, p)}
+		tip = {"at": Vector2(330, 40), "card": [p.id, p]}
 		if Data.CARDS[p.id].effects.any(func(e): return e.get("to", "") == "neighbors"):
 			for j in game.neighbor_indices(hot): diamond(Game.plot_pos(j), GOOD)
 
@@ -667,7 +763,7 @@ func _draw_shot(s: Battle.Shot) -> void:
 			draw_rect(Rect2(q - Vector2(2, 2), Vector2(2, 2)), Color("93a3b8"))
 		"coin": icon("coin", q)
 		_:
-			var ramp: Array = Fx.ramp_of({"soul": Fx.SOUL, "leaf": Fx.LEAF, "ice": Fx.ICE}.get(s.kind, Fx.FIRE))
+			var ramp: Array = Fx.ramp_of({"soul": Fx.SOUL, "leaf": Fx.LEAF, "ice": Fx.ICE, "water": Fx.WATER, "blood": Fx.BLOOD}.get(s.kind, Fx.FIRE))
 			var big := 3 if s.kind == "fire" else 2
 			for k in range(4, -1, -1):
 				var p := (q - d * k * 4).floor()
@@ -715,7 +811,7 @@ func _draw_enemy_panel(active: bool) -> void:
 		sprite(army[i].id, at, "enemy", Color.WHITE, army[i].lvl)
 		pips(at + Vector2(-3 * army[i].lvl, 3), army[i].lvl, BAD)
 		text("x%d" % army[i].n, Vector2(at.x - 20, 147), PAPER, 40, HORIZONTAL_ALIGNMENT_CENTER)
-		if Rect2(at.x - gap / 2, 110, gap, 52).has_point(mouse) and active: tip = {"at": Vector2(250, 60), "lines": card_tip(army[i].id, {"lvl": army[i].lvl, "atk": 1.0, "hp": 1.0, "haste": 1.0, "count": army[i].n - int(Data.stat(army[i].id, "count", army[i].lvl)), "fx": []}).slice(0, -1)}
+		if Rect2(at.x - gap / 2, 110, gap, 52).has_point(mouse) and active: tip = {"at": Vector2(250, 60), "foe": true, "card": [army[i].id, {"lvl": army[i].lvl, "atk": 1.0, "hp": 1.0, "haste": 1.0, "armor": 0.0, "count": army[i].n - int(Data.stat(army[i].id, "count", army[i].lvl)), "fx": k.trait if game.year >= 5 else []}]}
 	var note: String = ""
 	if game.year >= 5: note = "왕의 힘: " + ", ".join(Effects.describe_all(k.trait))
 	else: note = k.style
@@ -744,7 +840,7 @@ func _draw_top() -> void:
 		var what: String = Data.CALENDAR.get(y, "event")
 		if y in Data.BOSS_YEARS: what = "boss"
 		var info: Array = {
-			"boss": ["skull", "왕이 직접 쳐들어옵니다. 이기면 희귀 이상 카드와 땅 한 칸"], "council": ["scroll", "전투 뒤 왕실 회의: 칙령을 고릅니다"],
+			"boss": ["skull", "왕이 직접 쳐들어옵니다. 이기면 희귀 이상 카드"], "council": ["scroll", "전투 뒤 왕실 회의: 칙령을 고릅니다"],
 			"shop": ["bag", "전투 뒤 상인 방문: 카드를 삽니다"], "frontier": ["flag", "전투 뒤 변방 이벤트: 땅을 넓힐 기회"],
 			"diplomat": ["heart", "전투 뒤 외교: 화친하거나 전쟁을 선포합니다"], "event": ["", "전투 뒤 무작위 이벤트"]}[what]
 		if y == game.year: draw_rect(Rect2(c.x - 9, 1, 18, 20), Color("7a3040"))
@@ -773,13 +869,14 @@ func _draw_hand(active: bool) -> void:
 	for i in n:
 		if active: hits.append({"rect": Rect2(hand_x(i), HAND_Y - 8, CARD.x, CARD.y + 8), "call": select_card.bind(i)})
 		if i != hover and i != selected: draw_card(game.hand[i], Vector2(hand_x(i), HAND_Y))
+	text("ESC 메뉴", Vector2(8, 343), MUTED)
 	if not active: return
 	for i in [selected, hover]:
 		if i < 0 or i >= n: continue
 		var at := Vector2(hand_x(i), HAND_Y - 8)
 		if i == selected and moving: at = mouse + Vector2(14, 10)  # 놓을 칸을 가리지 않게
 		draw_card(game.hand[i], at, i == selected)
-		if i == hover: tip = {"at": Vector2(at.x - 58, at.y - 4), "above": true, "lines": card_tip(game.hand[i])}
+		if i == hover: tip = {"at": Vector2(at.x - 58, at.y - 4), "above": true, "card": [game.hand[i]]}
 	button(TRASH, "버리기" if selected < 0 else "버리기 +%d" % Game.discard_value(game.hand[selected]), discard_selected, selected >= 0, Color("5a2c34"))
 	var hint := "준비 완료!"
 	if selected >= 0: hint = "반짝이는 칸에 놓으세요"
@@ -799,7 +896,7 @@ func _draw_banner() -> void:
 func _draw_result() -> void:
 	draw_rect(Rect2(0, 118, 640, 120), Color(0.05, 0.03, 0.08, 0.6))
 	text_big("승리!" if result_won else "패배...", Vector2(320, 150), 4, GOLD if result_won else BAD)
-	text_edge("+%d골드" % (10 + game.year / 2) if result_won else "목숨을 하나 잃었습니다", Vector2(0, 184), PAPER, 640, HORIZONTAL_ALIGNMENT_CENTER)
+	text_edge("+%d골드" % game.win_gold() if result_won else "목숨을 하나 잃었습니다", Vector2(0, 184), PAPER, 640, HORIZONTAL_ALIGNMENT_CENTER)
 	if wait <= 0: button(Rect2(270, 204, 100, 26), "계속", _after_result)
 
 func card_row_x(n: int, i: int) -> float:
@@ -833,7 +930,7 @@ func _draw_step(s: Dictionary) -> void:
 				elif shop:
 					icon("coin", at + Vector2(24, 106))
 					text(str(game.price(id)), at + Vector2(34, 100), GOLD if game.gold >= game.price(id) else BAD)
-				if over: tip = {"at": Vector2(at.x - 58, 236), "lines": card_tip(id)}
+				if over: tip = {"at": Vector2(at.x - 58, 236), "card": [id]}
 			button(Rect2(270, 330, 100, 24), "떠나기" if shop else ("받지 않기" if taken.is_empty() else "그만 받기"), leave, true, Color("2c2440"))
 		"event":
 			var ev: Dictionary = Data.EVENTS[s.id]

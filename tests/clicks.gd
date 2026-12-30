@@ -74,6 +74,38 @@ func _run() -> void:
 			await _wait(2)
 			await _click(Vector2(320, 164 + i * 68))
 			_check(m.game.queue.is_empty() or m.game.queue[0].t != "event", "이벤트 %s 선택 %d" % [id, i + 1])
+	# ESC 메뉴와 능력치 창
+	await _fresh()
+	await _key(KEY_ESCAPE)
+	_check(m.menu, "ESC로 메뉴 열기")
+	await _key(KEY_ESCAPE)
+	_check(not m.menu, "ESC로 메뉴 닫기")
+	await _drag(_card(0), Game.plot_pos(6))
+	await _click(Vector2(620, 300))
+	_send(InputEventMouseMotion.new(), Game.plot_pos(6) + Vector2(0, -24))
+	await _wait(3)
+	_check(m.tip.get("card", [""])[0] == "castle_steel", "성 지붕에 마우스를 올리면 능력치 창")
+	await _key(KEY_ESCAPE)
+	await _click(m.menu_rect(1).get_center())
+	_check(not m.menu and m.phase == "manage" and not m.game.has_base(), "메뉴에서 다시 하기")
+	await _key(KEY_ESCAPE)
+	await _click(m.menu_rect(2).get_center())
+	_check(not m.menu and m.phase == "title", "메뉴에서 왕 고르기")
+	await _key(KEY_ESCAPE)
+	await _click(m.START.get_center())
+	_check(m.phase == "title", "메뉴가 열려 있으면 뒤 버튼은 눌리지 않음")
+	await _key(KEY_ESCAPE)
+	# 전투 중에는 멈춰야 한다
+	await _fresh()
+	await _drag(_card(0), Game.plot_pos(6))
+	await _drag(_card(0), Game.plot_pos(7))
+	await _click(m.FIGHT.get_center())
+	await create_timer(1.0).timeout
+	await _key(KEY_ESCAPE)
+	var stopped: float = m.battle.time
+	await create_timer(0.4).timeout
+	_check(m.menu and stopped > 0 and m.battle.time == stopped, "메뉴를 열면 전투가 멈춤")
+	m.menu = false
 	# 땅 열기
 	await _fresh()
 	m.game.queue.assign([{"t": "unlock", "n": 2}])
@@ -115,6 +147,14 @@ func _button(at: Vector2, down: bool) -> void:
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = down
 	_send(e, at)
+
+func _key(code: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _wait(2)
 
 func _click(at: Vector2) -> void:
 	await _drag(at, at)

@@ -1,12 +1,14 @@
 {
 "king": {"id": "neutral", "name": "중립", "color": "a8a2b8", "playable": false},
 "cards": [
- {"id": "tax", "name": "세금", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "gold", "value": 18}]},
+ {"id": "tax", "name": "세금", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "gold", "value": 10}]},
+ {"id": "hawkeye", "name": "매의 눈", "rarity": "uncommon", "type": "enchant", "effects": [{"when": "hit", "do": "crit", "value": 0.2}]},
+ {"id": "chainmail", "name": "사슬 갑옷", "rarity": "common", "type": "enchant", "effects": [{"when": "play", "do": "armor", "to": "target", "value": 18}]},
  {"id": "whetstone", "name": "숫돌", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "atk", "to": "target", "value": 0.15}]},
  {"id": "shieldoath", "name": "방패 서약", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "hp", "to": "target", "value": 0.2}]},
  {"id": "recruit", "name": "모병", "rarity": "uncommon", "type": "tome", "effects": [{"when": "play", "do": "count", "to": "target", "value": 3}]},
  {"id": "banquet", "name": "출정 잔치", "rarity": "uncommon", "type": "tome", "effects": [{"when": "play", "do": "atk", "to": "all", "value": 0.08}]},
- {"id": "pioneer", "name": "개척", "rarity": "rare", "type": "tome", "effects": [{"when": "play", "do": "unlock", "value": 1}]},
- {"id": "expedition", "name": "대원정", "rarity": "legendary", "type": "tome", "effects": [{"when": "play", "do": "unlock", "value": 3}]},
+ {"id": "pioneer", "name": "개척", "rarity": "rare", "weight": 0.25, "type": "tome", "effects": [{"when": "play", "do": "unlock", "value": 1}]},
+ {"id": "expedition", "name": "대원정", "rarity": "legendary", "weight": 0.4, "type": "tome", "effects": [{"when": "play", "do": "unlock", "value": 2}]},
  {"id": "coronation", "name": "대관식", "rarity": "legendary", "type": "tome", "effects": [{"when": "play", "do": "level", "to": "target", "value": 1}, {"when": "play", "do": "level", "to": "neighbors", "value": 1}]}
 ]}

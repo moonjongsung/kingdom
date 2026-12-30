@@ -17,6 +17,172 @@ const OUTLINE_ENEMY := Color("7a1230")
 const OUTLINES := [[Color("1a1423"), Color("23408c"), Color("b8741c")], [Color("7a1230"), Color("c8401e"), Color("ff2e63")]]
 
 const UNITS := {
+	"bat": [
+		"DD.......DD",
+		"PDD.D.D.DDP",
+		"PPDDDDDDDPP",
+		".PDDyDyDDP.",
+		".P.DDDDD.P.",
+		"....wDw....",
+		".....D....."],
+	"vampire": [
+		"....DDDD.....",
+		"...DDDDDD....",
+		"...DwwwwD....",
+		"...wrwrww....",
+		".R.wwwwww.R..",
+		".RR.wrww.RR..",
+		".RrRDwDRrRR..",
+		".RDDDrDDDRR..",
+		".RDwDDDwDRfs.",
+		".RfDDDDDDR.s.",
+		".RRDDDDDRR.s.",
+		"..RDD.DDR....",
+		"...DD.DD.....",
+		"...NN.NN....."],
+	"fishman": [
+		"...C.C...y.y",
+		"..CCCCC..yyy",
+		".CcccccC..y.",
+		".cwkcwkc..n.",
+		".ccccccc..n.",
+		"..cwwwc...n.",
+		".SSccCSS.cn.",
+		"CSsSSSsSccn.",
+		"C.SwwwwS..n.",
+		"..CwwwwC..n.",
+		"..cc.cc...n.",
+		"..CC.CC.....",
+		".CCC.CCC...."],
+	"siren": [
+		"...pppp.....",
+		"..pppppp....",
+		"..pfffpp..cc",
+		"..fkfkfp.cwc",
+		"..fffffp..c.",
+		"..pfrfpp..y.",
+		".ppcfcpp..y.",
+		".pfcccffffy.",
+		".p.fff.p..y.",
+		"...cCcC...y.",
+		"..CcCcCc..y.",
+		"..cCcCcC....",
+		".cc.CC.cc..."],
+	"crab": [
+		".rr............rr.",
+		"rr.r..w....w..r.rr",
+		"rrrr..k....k..rrrr",
+		".rrr..r....r..rrr.",
+		"..rr.rrrrrrrr.rr..",
+		"..rrrrRrrrrRrrrr..",
+		"...rrrrrRRrrrrr...",
+		"..orrRrrrrrrRrro..",
+		"..orrrrrrrrrrrro..",
+		".r.oorrrrrrrroo.r.",
+		"r.rr.oooooooo.rr.r",
+		"r.r..r......r..r.r",
+		"..r..r......r..r.."],
+	"dragonling": [
+		"........r.r...",
+		".......rrrr...",
+		"..R....rykr...",
+		".RRR...rrrrr..",
+		"RRrRR..rrRR...",
+		".R.rRRrrr.....",
+		"...rrrrryr....",
+		"r..rrrryyr....",
+		"rr.rrrryyr....",
+		".rrrrrryr.....",
+		"...rr.rr......",
+		"...RR.RR......"],
+	"elderdragon": [
+		"................y..y..",
+		"..R............yyRRy..",
+		".RRRR..........RRRRR..",
+		"RRrrRRR.......RRykRR..",
+		"RrorrRRR......RRRRRRR.",
+		"RooRrrRRR....RRR.RRwR.",
+		"RoR.orrRRR..RRRR..ww..",
+		"RR...orrRRRRRRR.......",
+		"R.....orRRRRRRo.......",
+		"......RRRRRRRooR......",
+		"R....RRRRRRRRoyR......",
+		"RR..RRRRRRRRooyR......",
+		".RRRRRRRRRRRoyyR......",
+		"..RRRRRR.RRRRoR.......",
+		"....RRR...RRR.........",
+		"....RRR...RRR.........",
+		"...yRyR..yRyR........."],
+	"king_blood": [
+		".......DDDDD.........",
+		".....DDDDDDDDD.......",
+		"....DDDDwDDDDDD......",
+		"....DDwwwwwDDDD......",
+		"....DwwwwwwwDD.......",
+		".R..wwrkwrkwwD...R...",
+		".RR.wwwwwwwww...RR...",
+		".RRR.wwwWwww..RRRR...",
+		".RrRR.wwrrw..RRrRR...",
+		".RrrRRwwkwwRRRrrRR...",
+		".RrrrRRwrwRRRrrrRR...",
+		".RrrDDDyrrDDDrrrRR...",
+		".RrDDDwwyrwDDDrrRR...",
+		".RrDDDDwrwDDDDrrRR...",
+		".RrwDDDDrDDDDDwfRyy..",
+		".RrffDDDyDDDDDffyrr..",
+		".RrrDDDDDDDDDDrrRyy..",
+		".RRrDDDD.DDDDDrRR.y..",
+		".RRrRDDD.DDDDRrRR....",
+		"..RRRDDD.DDDDRRR.....",
+		"...RRDDD.DDDDRR......",
+		"....NNNN.NNNNN......."],
+	"king_tide": [
+		"....y..y..y.....y.y.y",
+		"....yyyyyyy.....y.y.y",
+		"...CCCCCCCCC....yyyyy",
+		"..CCcccccccCC.....y..",
+		"..CccccccccccC....y..",
+		"..CcwkcccwkccC....y..",
+		"..CcccccccccC.....y..",
+		"...CccccccccC.....y..",
+		"...cCcCcCcCc......y..",
+		"..CcCcCcCcCcC.....y..",
+		"..C.cCcCcCc.CC....y..",
+		".bbCc.cCc.cCbbb...y..",
+		".bBb.Cc.cC.bbBbccccc.",
+		"bbBbbCybyCbbbBbb.cy..",
+		"bB.bbbbybbbbb.Bcc.y..",
+		"cc.BbbbbbbbbB.....y..",
+		"cc.BbbybbybbB.....y..",
+		"...BbbbbbbbbB.....y..",
+		"..BBbbbbbbbbBB....y..",
+		"..BbbBbbbbBbbB....y..",
+		".BBbBBbbbbBBbBB......",
+		".CC.CC.CC.CC.CC......"],
+	"king_dragon": [
+		"..y...........y......",
+		"..yy..y.y.y..yy......",
+		"...yyyyyyyyyyy.......",
+		"....NrrrrrrrN........",
+		"...NNffffffNNN.......",
+		"...NffkffkffNN.......",
+		"...NfyfffyffNNN......",
+		"...NffffffffNNN...r..",
+		"..NN.ffrrff.NNN..ryr.",
+		"..N.oofffoo..NN..oyo.",
+		"RR.oooyffyooo.RR..n..",
+		"RRRoooyyyyooooRRR.n..",
+		"RRrRrryyyyrrRRrRR.n..",
+		"RrrrRrryyrrrRrrrffff.",
+		"RrffRrrrrrrrR.rRR.n..",
+		"R.ffRyrrrryrR..R..n..",
+		"R...RrrrrrrrR.....n..",
+		"...RRryrryrrRR....n..",
+		"...RrrrrrrrrrR....n..",
+		"..RRrrrrrrrrrRR...n..",
+		"..RrrrrrrrrrrrR......",
+		".yyyyyyyyyyyyyyy....."],
+
 	"paladin": [
 		"....yy.......",
 		"...ysSs......",
@@ -488,6 +654,58 @@ const UNITS := {
 }
 
 const ICONS := {
+	"eye": [
+		"............",
+		"....yyyy....",
+		"..yywwwwyy..",
+		".ywwoooowwy.",
+		"ywwoorroowwy",
+		"ywwookkoowwy",
+		"ywwoorroowwy",
+		".ywwoooowwy.",
+		"..yywwwwyy..",
+		"....yyyy....",
+		"............"],
+	"axe": [
+		"...n..sss...",
+		"...nsssssS..",
+		"...nssssssS.",
+		"...nssssssS.",
+		"...nsssssS..",
+		"...n..sss...",
+		"...n........",
+		"...n........",
+		"...n........",
+		"...n........",
+		"...N........",
+		"...N........"],
+	"wave": [
+		"....cccc....",
+		"..ccwwwwcc..",
+		".cwwbbbbwwc.",
+		".cwbb..bbwc.",
+		"cwbb....bwc.",
+		"cwb.....ww..",
+		"cwb.........",
+		"cwbb.......b",
+		"cwbbb....bbb",
+		"bcwbbbbbbbbb",
+		"bbcccbbbbbbB",
+		"BBBBBBBBBBBB"],
+	"scale": [
+		"..rrrrrrrr..",
+		".roorroorro.",
+		"rroorroorroR",
+		"rRRrRRrRRrRR",
+		"ooroorroorrR",
+		"ooroorroorRR",
+		"RrRRrRRrRRrR",
+		".rroorroorR.",
+		".rroorroorR.",
+		"..RrRRrRRR..",
+		"...rroorR...",
+		"....RRRR...."],
+
 	"star": [
 		".....y......",
 		".....yy.....",
@@ -829,6 +1047,11 @@ const ICONS := {
 
 ## 이미 있는 그림의 색만 바꿔 새 그림을 만든다: 새 id -> [원본, {원래 색: 새 색}]
 const SWAPS := {
+	"bloodthrall": ["swordsman", {"b": "R", "B": "N", "r": "r", "S": "D", "f": "w", "F": "W"}],
+	"drakeknight": ["paladin", {"w": "r", "y": "o", "S": "D", "s": "S"}],
+	"bloodfang": ["venom", {"g": "r", "G": "R"}], "guillotine": ["axe", {}], "shellguard": ["armor", {"S": "c", "s": "w", "D": "C", "y": "e"}],
+	"tsunami": ["wave", {}], "dragonscale": ["scale", {}], "dragoneye": ["eye", {}], "hawkeye": ["eye", {"o": "g", "r": "G", "y": "n"}],
+	"chainmail": ["armor", {"y": "S"}],
 	"hellhound": ["wolf", {"S": "r", "s": "o", "D": "R", "w": "y", "k": "y"}],
 	"icemage": ["necromancer", {"p": "c", "P": "C", "c": "w", "y": "w", "n": "S"}],
 	"shaman": ["necromancer", {"p": "b", "P": "B", "c": "y", "w": "y", "y": "o"}],
@@ -867,7 +1090,7 @@ static func tex(id: String, variant: String = "ally", lvl: int = 1) -> Texture2D
 	if cache.has(key): return cache[key]
 	var img: Image
 	if is_unit(id):
-		img = _from_rows(rows_of(id))
+		img = _shrink(_from_rows(rows_of(id)))
 		if variant == "ally_step" or variant == "enemy_step": img = _step(img)
 		_shade(img)
 		if variant == "ally_portrait": pass
@@ -884,6 +1107,40 @@ static func tex(id: String, variant: String = "ally", lvl: int = 1) -> Texture2D
 				if img.get_pixel(x, y).a > 0: img.set_pixel(x, y, Color.WHITE)
 	cache[key] = ImageTexture.create_from_image(img)
 	return cache[key]
+
+## 그림을 조금 작게: 이웃과 가장 비슷한 줄부터 빼서 눈이나 무기 같은 특징을 남긴다
+static func _shrink(src: Image) -> Image:
+	var out := src
+	for pass_no in 2:
+		for i in maxi(1, roundi((out.get_height() if pass_no == 0 else out.get_width()) * 0.11)): out = _drop_line(out, pass_no == 0)
+	return out
+
+static func _drop_line(src: Image, row: bool) -> Image:
+	var w := src.get_width()
+	var h := src.get_height()
+	var best := 1e9
+	var at := 1
+	for k in range(1, (h - 3) if row else (w - 1)):
+		var cost := 0.0
+		for j in (w if row else h):
+			var a := src.get_pixel(j, k) if row else src.get_pixel(k, j)
+			var b := src.get_pixel(j, k + 1) if row else src.get_pixel(k + 1, j)
+			var d := absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) + absf(a.a - b.a) * 2.0
+			cost += d
+		# 얼굴이 있는 위쪽 줄과 가운데 열은 되도록 남긴다
+		if row and k < h * 0.5: cost = cost * 3.0 + 4.0
+		elif not row and absf(k - w * 0.45) < w * 0.22: cost = cost * 2.0 + 2.0
+		if cost < best:
+			best = cost
+			at = k
+	var img := Image.create_empty(w - (0 if row else 1), h - (1 if row else 0), false, Image.FORMAT_RGBA8)
+	if row:
+		img.blit_rect(src, Rect2i(0, 0, w, at), Vector2i.ZERO)
+		img.blit_rect(src, Rect2i(0, at + 1, w, h - at - 1), Vector2i(0, at))
+	else:
+		img.blit_rect(src, Rect2i(0, 0, at, h), Vector2i.ZERO)
+		img.blit_rect(src, Rect2i(at + 1, 0, w - at - 1, h), Vector2i(at, 0))
+	return img
 
 static func _from_rows(rows: Array) -> Image:
 	var w := 0

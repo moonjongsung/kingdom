@@ -5,12 +5,12 @@
  "trait": [{"when": "battle_start", "do": "shield", "value": 0.2}, {"when": "hit", "do": "crit", "value": 0.1}]},
 "cards": [
  {"id": "castle_clock", "name": "시계탑 성", "rarity": "common", "type": "base", "stats": {"atk": [8, 14, 23], "cd": 0.45, "range": 230, "shot": "bullet"}, "effects": [{"when": "year", "do": "atk", "to": "neighbors", "value": [0.03, 0.05, 0.08]}]},
- {"id": "automaton", "name": "태엽 병사", "rarity": "common", "type": "troop", "stats": {"count": [3, 4, 6], "hp": [80, 105, 135], "atk": [10, 14, 18], "cd": 0.9, "range": 12, "speed": 27}, "effects": []},
+ {"id": "automaton", "name": "태엽 병사", "rarity": "common", "type": "troop", "stats": {"count": [3, 4, 6], "hp": [80, 105, 135], "atk": [10, 14, 18], "cd": 1.1, "range": 12, "speed": 21, "armor": [18, 26, 36]}, "effects": []},
  {"id": "gearworks", "name": "톱니 공방", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "atk", "to": "neighbors", "value": [0.04, 0.06, 0.1]}, {"when": "year", "do": "hp", "to": "neighbors", "value": [0.04, 0.06, 0.1]}]},
  {"id": "repairkit", "name": "수리 키트", "rarity": "common", "type": "enchant", "effects": [{"when": "timer", "every": 2, "do": "heal_self", "value": 0.06}]},
- {"id": "gunner", "name": "태엽 총병", "rarity": "uncommon", "type": "troop", "stats": {"count": [2, 4, 5], "hp": [44, 56, 72], "atk": [9, 12, 16], "cd": 0.5, "range": 100, "speed": 25, "shot": "bullet"}, "effects": []},
+ {"id": "gunner", "name": "태엽 총병", "rarity": "uncommon", "type": "troop", "stats": {"count": [2, 4, 5], "hp": [44, 56, 72], "atk": [9, 12, 16], "cd": 0.5, "range": 100, "speed": 30, "armor": [2, 4, 6], "crit": [0.05, 0.1, 0.16], "shot": "bullet"}, "effects": []},
  {"id": "autoturret", "name": "연발 포탑", "rarity": "uncommon", "type": "tower", "stats": {"atk": [9, 16, 27], "cd": 0.35, "range": 240, "shot": "bullet"}, "effects": []},
  {"id": "workshop", "name": "조립 공장", "rarity": "rare", "type": "building", "effects": [{"when": "battle_start", "do": "summon", "card": "automaton", "value": [3, 5, 8]}, {"when": "year", "do": "count", "to": "neighbors", "value": [1, 2, 3]}]},
  {"id": "overclock", "name": "과속 태엽", "rarity": "rare", "type": "enchant", "effects": [{"when": "play", "do": "haste", "to": "target", "value": 0.5}]},
- {"id": "colossus", "name": "강철 거신", "rarity": "legendary", "type": "troop", "stats": {"count": [1, 2, 3], "hp": [800, 950, 1150], "atk": [70, 95, 125], "cd": 1.4, "range": 90, "speed": 18, "shot": "ball", "size": 10}, "effects": [{"when": "hit", "do": "splash", "value": 26}]}
+ {"id": "colossus", "name": "강철 거신", "rarity": "legendary", "type": "troop", "stats": {"count": [1, 2, 3], "hp": [800, 950, 1150], "atk": [70, 95, 125], "cd": 1.53, "range": 90, "speed": 16, "armor": [45, 60, 80], "crit": [0.05, 0.08, 0.12], "shot": "ball", "size": 10}, "effects": [{"when": "hit", "do": "splash", "value": 26}]}
 ]}

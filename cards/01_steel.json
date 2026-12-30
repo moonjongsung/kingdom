@@ -5,12 +5,12 @@
  "trait": [{"when": "battle_start", "do": "shield", "value": 0.25}]},
 "cards": [
  {"id": "castle_steel", "name": "강철 성", "rarity": "common", "type": "base", "stats": {"atk": [16, 28, 46], "cd": 0.9, "range": 230, "shot": "bolt"}, "effects": [{"when": "battle_start", "do": "castle_hp", "value": [0.25, 0.5, 0.9]}]},
- {"id": "swordsman", "name": "검병", "rarity": "common", "type": "troop", "stats": {"count": [4, 6, 8], "hp": [70, 90, 116], "atk": [9, 12, 16], "cd": 0.8, "range": 12, "speed": 34}, "effects": []},
- {"id": "archer", "name": "궁수", "rarity": "common", "type": "troop", "stats": {"count": [3, 5, 7], "hp": [30, 38, 48], "atk": [12, 16, 21], "cd": 1.0, "range": 105, "speed": 28, "shot": "arrow"}, "effects": []},
+ {"id": "swordsman", "name": "검병", "rarity": "common", "type": "troop", "stats": {"count": [4, 6, 8], "hp": [70, 90, 116], "atk": [9, 12, 16], "cd": 0.85, "range": 12, "speed": 33, "armor": [12, 18, 26]}, "effects": []},
+ {"id": "archer", "name": "궁수", "rarity": "common", "type": "troop", "stats": {"count": [3, 5, 7], "hp": [30, 38, 48], "atk": [12, 16, 21], "cd": 1.0, "range": 105, "speed": 29, "armor": [0, 2, 4], "crit": [0.1, 0.2, 0.32], "shot": "arrow"}, "effects": []},
  {"id": "farm", "name": "농장", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "count", "to": "neighbors", "value": [1, 2, 3]}]},
  {"id": "forge", "name": "대장간", "rarity": "uncommon", "type": "building", "effects": [{"when": "year", "do": "atk", "to": "neighbors", "value": [0.09, 0.15, 0.24]}]},
  {"id": "ballista", "name": "발리스타", "rarity": "uncommon", "type": "tower", "stats": {"atk": [46, 80, 135], "cd": 1.8, "range": 270, "shot": "bolt"}, "effects": []},
- {"id": "armor", "name": "강철 갑옷", "rarity": "rare", "type": "enchant", "effects": [{"when": "play", "do": "hp", "to": "target", "value": 0.5}, {"when": "battle_start", "do": "shield", "value": 0.3}]},
+ {"id": "armor", "name": "강철 갑옷", "rarity": "rare", "type": "enchant", "effects": [{"when": "play", "do": "hp", "to": "target", "value": 0.5}, {"when": "play", "do": "armor", "to": "target", "value": 20}, {"when": "battle_start", "do": "shield", "value": 0.3}]},
  {"id": "promotion", "name": "진급", "rarity": "rare", "type": "tome", "effects": [{"when": "play", "do": "level", "to": "target", "value": 1}]},
- {"id": "paladin", "name": "성기사단", "rarity": "legendary", "type": "troop", "stats": {"count": [3, 4, 6], "hp": [260, 350, 460], "atk": [30, 42, 58], "cd": 0.9, "range": 14, "speed": 32}, "effects": [{"when": "timer", "every": 3, "do": "heal_all", "value": 0.05}]}
+ {"id": "paladin", "name": "성기사단", "rarity": "legendary", "type": "troop", "stats": {"count": [3, 4, 6], "hp": [260, 350, 460], "atk": [30, 42, 58], "cd": 1.05, "range": 14, "speed": 31, "armor": [35, 45, 60]}, "effects": [{"when": "timer", "every": 3, "do": "heal_all", "value": 0.05}]}
 ]}

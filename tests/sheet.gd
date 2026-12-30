@@ -2,7 +2,7 @@ extends SceneTree
 ## 모든 도트 그림을 한 장으로 모아 본다: -- <저장할 폴더>
 func _init() -> void:
 	var dir := OS.get_cmdline_user_args()[0]
-	var out := Image.create_empty(640, 480, false, Image.FORMAT_RGBA8)
+	var out := Image.create_empty(640, 900, false, Image.FORMAT_RGBA8)
 	out.fill(Color("6a9a50"))
 	var x := 2
 	var y := 2
@@ -16,7 +16,7 @@ func _init() -> void:
 			out.blend_rect(im, Rect2i(4, 6, 58, 80), Vector2i(x, y))
 			x += 58
 	_save(out, dir + "/buildings.png")
-	out = Image.create_empty(480, 270, false, Image.FORMAT_RGBA8)
+	out = Image.create_empty(480, 200, false, Image.FORMAT_RGBA8)
 	out.fill(Color("6a9a50"))
 	x = 4
 	y = 4

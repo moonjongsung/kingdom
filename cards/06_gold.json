@@ -4,13 +4,13 @@
  "start": ["mercenary", "musketeer", "market"], "army": ["mercenary", "musketeer"],
  "trait": [{"when": "hit", "do": "crit", "value": 0.2}]},
 "cards": [
- {"id": "castle_gold", "name": "황금 궁전", "rarity": "common", "type": "base", "stats": {"atk": [15, 26, 43], "cd": 0.9, "range": 230, "shot": "coin"}, "effects": [{"when": "year", "do": "gold", "value": [6, 10, 16]}]},
- {"id": "mercenary", "name": "용병", "rarity": "common", "type": "troop", "stats": {"count": [3, 5, 7], "hp": [70, 90, 115], "atk": [12, 16, 21], "cd": 0.8, "range": 13, "speed": 36}, "effects": []},
- {"id": "market", "name": "시장", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "gold", "value": [6, 11, 18]}, {"when": "year", "do": "atk", "to": "neighbors", "value": [0.03, 0.05, 0.08]}]},
- {"id": "coinpurse", "name": "금화 주머니", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "gold", "value": 25}]},
- {"id": "musketeer", "name": "총사", "rarity": "uncommon", "type": "troop", "stats": {"count": [3, 4, 6], "hp": [38, 50, 64], "atk": [20, 27, 36], "cd": 1.6, "range": 125, "speed": 28, "shot": "bullet"}, "effects": []},
+ {"id": "castle_gold", "name": "황금 궁전", "rarity": "common", "type": "base", "stats": {"atk": [15, 26, 43], "cd": 0.9, "range": 230, "shot": "coin"}, "effects": [{"when": "year", "do": "gold", "value": [4, 6, 9]}]},
+ {"id": "mercenary", "name": "용병", "rarity": "common", "type": "troop", "stats": {"count": [3, 5, 7], "hp": [70, 90, 115], "atk": [12, 16, 21], "cd": 0.8, "range": 13, "speed": 35, "armor": [8, 12, 18]}, "effects": []},
+ {"id": "market", "name": "시장", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "gold", "value": [3, 5, 8]}, {"when": "year", "do": "atk", "to": "neighbors", "value": [0.03, 0.05, 0.08]}]},
+ {"id": "coinpurse", "name": "금화 주머니", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "gold", "value": 14}]},
+ {"id": "musketeer", "name": "총사", "rarity": "uncommon", "type": "troop", "stats": {"count": [3, 4, 6], "hp": [38, 50, 64], "atk": [20, 27, 36], "cd": 1.65, "range": 125, "speed": 26, "armor": [2, 4, 6], "crit": [0.12, 0.2, 0.3], "shot": "bullet"}, "effects": []},
  {"id": "cannon", "name": "대포대", "rarity": "uncommon", "type": "tower", "stats": {"atk": [36, 62, 104], "cd": 2.2, "range": 270, "shot": "ball"}, "effects": [{"when": "hit", "do": "splash", "value": 28}]},
  {"id": "gildedarms", "name": "금도금 무구", "rarity": "rare", "type": "enchant", "effects": [{"when": "play", "do": "atk", "to": "target", "value": 0.4}, {"when": "play", "do": "hp", "to": "target", "value": 0.3}, {"when": "kill", "do": "gold", "value": 0.12}]},
- {"id": "caravan", "name": "대상인 길드", "rarity": "rare", "type": "building", "effects": [{"when": "year", "do": "gold", "value": [16, 28, 45]}]},
- {"id": "dragonvault", "name": "용의 금고", "rarity": "legendary", "type": "building", "effects": [{"when": "year", "do": "atk", "to": "all", "value": [0.08, 0.13, 0.2]}, {"when": "year", "do": "gold", "value": [15, 25, 40]}]}
+ {"id": "caravan", "name": "대상인 길드", "rarity": "rare", "type": "building", "effects": [{"when": "year", "do": "gold", "value": [8, 13, 20]}]},
+ {"id": "dragonvault", "name": "용의 금고", "rarity": "legendary", "type": "building", "effects": [{"when": "year", "do": "atk", "to": "all", "value": [0.08, 0.13, 0.2]}, {"when": "year", "do": "gold", "value": [7, 11, 17]}]}
 ]}

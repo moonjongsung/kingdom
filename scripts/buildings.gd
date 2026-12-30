@@ -9,6 +9,8 @@ const H := 84
 const CX := 32
 const CY := 66  # 바닥 칸의 가운데가 놓이는 높이
 
+const S := 0.86  # 건물 전체 크기
+
 static var img: Image
 
 static func paint(id: String, lvl: int = 1) -> Image:
@@ -30,7 +32,7 @@ static func _names() -> Array:
 static func col(ch: String) -> Color: return Art.PAL[ch]
 
 static func at(x: float, y: float, z: float) -> Vector2:
-	return Vector2(CX + x - y, CY + (x + y) / 2.0 - z)
+	return Vector2(CX + (x - y) * S, CY + ((x + y) / 2.0 - z) * S)
 
 static func px(p: Vector2, ch: String, w: int = 1, h: int = 1) -> void:
 	img.fill_rect(Rect2i(int(roundf(p.x)), int(roundf(p.y)), w, h), col(ch))
@@ -82,6 +84,8 @@ static func roof(x: float, y: float, w: float, d: float, z: float, h: float, p: 
 	line(at(x + w, y + d, z), tip, p[0])
 
 static func cyl(x: float, y: float, r: float, z: float, h: float, p: String) -> void:
+	r *= S
+	h *= S
 	var c := at(x, y, z)
 	var rx := int(r * 1.35)
 	for i in range(-rx, rx + 1):
@@ -90,6 +94,8 @@ static func cyl(x: float, y: float, r: float, z: float, h: float, p: String) -> 
 		img.fill_rect(Rect2i(int(c.x) + i, int(c.y) - int(h) - arc, 1, arc * 2 + 1), col(p[0] if i < rx * 0.5 else p[1]))
 
 static func cone(x: float, y: float, r: float, z: float, h: float, p: String) -> void:
+	r *= S
+	h = maxf(3, h * S)
 	var c := at(x, y, z)
 	var rx := r * 1.35 + 1
 	for k in int(h):
@@ -99,6 +105,7 @@ static func cone(x: float, y: float, r: float, z: float, h: float, p: String) ->
 			img.fill_rect(Rect2i(int(c.x) + i, int(c.y) - k, 1, 1 + dip), col(p[0] if i < -w * 0.35 else (p[1] if i < w * 0.4 else p[2])))
 
 static func ball(p: Vector2, r: int, c: String) -> void:
+	r = maxi(1, roundi(r * S))
 	for y in range(-r, r + 1):
 		for x in range(-r, r + 1):
 			if x * x + y * y > r * r + r * 0.6: continue
@@ -117,11 +124,13 @@ static func window(x: float, y: float, z: float, ch: String) -> void:
 	px(at(x, y, z), ch, 1, 3)
 
 static func flag(p: Vector2, h: int, ch: String) -> void:
+	h = maxi(5, roundi(h * S))
 	px(p - Vector2(0, h), "W", 1, h)
 	px(p - Vector2(-1, h), ch, 6, 2)
 	px(p - Vector2(-1, h - 2), ch, 4, 1)
 
 static func flame(p: Vector2, h: int) -> void:
+	h = maxi(5, roundi(h * S))
 	for r in h:
 		var k := float(r) / h
 		var w := maxi(0, int((0.95 - absf(k - 0.68) * 1.35) * h * 0.38))
@@ -130,6 +139,7 @@ static func flame(p: Vector2, h: int) -> void:
 		if w > 2 and k > 0.6: px(p + Vector2(-1, r - h), "w", 3, 1)
 
 static func gem(p: Vector2, h: int, c: String) -> void:
+	h = maxi(4, roundi(h * S))
 	for r in h:
 		var w := int((r if r < h * 0.6 else h - r) * 0.55) + 1
 		px(p + Vector2(-w, r - h), c[0], w, 1)
@@ -218,15 +228,15 @@ static func b_castle_forest(l: int) -> void:
 	door(1, 4 + l, 2, 5 + l, "y", "N")
 	if l == 3: glow_dots("c", [[-10, 8, 3], [10, 2, 4], [2, 13, 2]])
 static func b_castle_fire(l: int) -> void:
-	var h: int = [20, 28, 36][l - 1]
-	var base: float = [12, 14, 15][l - 1]
+	var h: int = [17, 24, 31][l - 1]
+	var base: float = [10.3, 12, 13][l - 1]
 	if l == 3: _turret(-13, -8, 20, "rRN", "yoR", "cone")
 	for k in h:
 		var w := lerpf(base * 1.6, 5 + l, pow(float(k) / h, 0.7))
 		for i in range(-int(w), int(w) + 1):
 			var dip := int(sqrt(maxf(0, 1.0 - i * i / (w * w + 1))) * w * 0.35) if k < 2 else 0
 			img.fill_rect(Rect2i(CX + i, CY - k, 1, 1 + dip), col("D" if i < -w * 0.45 else ("N" if i < w * 0.35 else "k")))
-	var top := at(0, 0, h)
+	var top := Vector2(CX, CY - h)
 	px(top + Vector2(-5 - l, 0), "o", 11 + l * 2, 3)
 	px(top + Vector2(-3 - l, 0), "y", 7 + l * 2, 2)
 	for s in [[-3, 0.6, 0], [2, 0.9, 1], [5, 0.5, 0]].slice(0, l + 0 if l < 3 else 3):
@@ -301,7 +311,7 @@ static func b_soultower(l: int) -> void:
 	window(0, 5, 10, "c")
 static func b_thorntower(l: int) -> void:
 	pad("n", "N", 9)
-	var h: int = [22, 32, 42][l - 1]
+	var h: int = [19, 28, 36][l - 1]
 	for s in l + 1:
 		for k in h:
 			var x := sin(k * 0.28 + s * 2.2) * (3.0 + l)
@@ -573,3 +583,105 @@ static func b_workshop(l: int) -> void:
 	for i in l:
 		cyl(-9 + i * 7, -9, 1.6, 6 + l * 3, 12 + i * 2, "SDk")
 		px(at(-9 + i * 7, -9, 19 + l * 3 + i * 2) - Vector2(2, 3), "W", 4, 3)
+
+# ---------------------------------------------------------------- 백작, 심해, 용
+
+static func b_castle_blood(l: int) -> void:
+	fort(l, "SDk", "rRN", "spike", "r", "r")
+	if l > 1: for c in [[-13, 14], [14, -13]]: ball(at(c[0], c[1], 3), 2, "erR")
+	ball(at(-1, -1, [36, 45, 60][l - 1]), 2 + l, "wrR")
+static func b_bloodtower(l: int) -> void:
+	var z := post(l, "SDk")
+	for c in [[-6, 6], [6, -6], [6, 6]]: cone(c[0], c[1], 1.2, z, 6 + l * 2, "rRN")
+	ball(at(0, 0, z + 5 + l), 3 + l, "erR")
+	for i in l: px(at(-4 + i * 4, 5, 4 + i * 2), "r", 1, 5)
+	window(0, 5, 10, "r")
+static func b_crypt(l: int) -> void:
+	pad("D", "k")
+	for i in range(1 if l == 1 else 0, 2):
+		var x := -9.0 + i * 13
+		box(x + 1, 8 - i * 2, 4, 7, 0, 4, "nNk", false)
+		line(at(x + 1, 3 - i * 2, 4), at(x + 1, 12 - i * 2, 4), "y")
+	box(-3, -6, 6 + l, 4 + l, 0, 7 + l * 3, "SDk")
+	roof(-3, -6, 8 + l, 6 + l, 7 + l * 3, 6 + l * 2, "rRN")
+	door(-3, -2 + l, 2, 5 + l, "r")
+	if l == 3: for c in [[-13, 2], [12, -12]]: cone(c[0], c[1], 1.5, 0, 22, "SDk")
+static func b_bloodfountain(l: int) -> void:
+	pad("D", "k")
+	cyl(0, 0, 7 + l, 0, 4, "SDk")
+	cyl(0, 0, 5.5 + l, 3, 1, "rRR")
+	cyl(0, 0, 1.8, 4, 6 + l * 4, "sSD")
+	cyl(0, 0, 4, 9 + l * 4, 2, "sSD")
+	cyl(0, 0, 3, 11 + l * 4, 1, "rRR")
+	var top := at(0, 0, 12 + l * 4)
+	for s in [-1, 1]: for k in 5 + l * 2: px(top + Vector2(s * (2 + k * 0.7), -2 + k * k * 0.2), "r" if k % 3 else "e", 1, 2)
+	if l > 1: ball(top - Vector2(0, 4), 1 + l, "wrR")
+	if l == 3: for c in [[-11, 11], [11, -11], [12, 12]]: flame(at(c[0], c[1], 3), 7)
+static func b_castle_tide(l: int) -> void:
+	fort(l, "wcC", "erR", "dome", "y", "b")
+	for c in [[-14, 12], [13, 12], [13, -13]].slice(0, l): coral(at(c[0], c[1], 0), 5 + l * 2, "e")
+static func coral(p: Vector2, h: int, c: String) -> void:
+	for k in h:
+		px(p - Vector2(0, k), c, 2, 1)
+		if k > h / 3:
+			px(p + Vector2(-(k - h / 3) * 0.7, -k), c, 2, 1)
+			px(p + Vector2((k - h / 3) * 0.6 + 1, -k * 0.9), "R", 2, 1)
+static func b_tidetower(l: int) -> void:
+	var z := post(l, "wcC", 4.0)
+	for r in 3 + l:
+		for i in 18:
+			var a := i * TAU / 18
+			px(at(0, 0, z + 2 + r * 3) + Vector2(cos(a + r) * (3 + r * 1.4), sin(a + r) * (1.5 + r * 0.6)), "c" if i % 3 else "w", 2, 1)
+	if l > 1: coral(at(7, 7, 0), 7 + l, "e")
+	if l == 3: ball(at(0, 0, z + 20), 3, "wcb")
+static func b_coralreef(l: int) -> void:
+	pad("b", "B")
+	for i in 3 + l * 3:
+		var p := at(-10 + (i * 8) % 21, -10 + (i * 13) % 22, 1)
+		coral(p, 6 + l * 3 + i % 4, ["e", "o", "p"][i % 3])
+	if l > 1: ball(at(9, 9, 2), 3, "wfF")
+	if l == 3: ball(at(0, 2, 6), 5, "wfF"); ball(at(0, 2, 6) + Vector2(0, 1), 2, "wwc")
+static func b_lighthouse(l: int) -> void:
+	pad("b", "B")
+	cyl(0, 0, 8, 0, 3, "SDk")
+	var h: float = [17, 25, 33][l - 1]
+	for k in 4: cyl(0, 0, 5.2 - k * 0.5, 3 + k * h / 4, h / 4, "erR" if k % 2 == 0 else "wwW")
+	cyl(0, 0, 4.2, 3 + h, 2, "SDk")
+	cyl(0, 0, 2.6, 5 + h, 5, "wyo")
+	cone(0, 0, 3.6, 10 + h, 5, "rRN")
+	if l > 1: for s in [-1, 1]: line(at(0, 0, 7 + h), at(0, 0, 7 + h) + Vector2(s * (8 + l * 3), 3), "y", 3, 2)
+	if l == 3: house(10, 8, 3, 5, "wWn", "bbB", 5)
+static func b_castle_dragon(l: int) -> void:
+	for s in [-1, 1]:  # 날개
+		if l > 1: for k in 8 + l * 4: px(at(0, 0, 14 + l * 5) + Vector2(s * (6 + k), -k * 0.7), "R" if k % 4 else "o", 2, maxi(2, 14 - k))
+	fort(l, "fnN", "rRN", "cone", "o", "y")
+	for c in [[-15, 15], [15, 15], [15, -15]]: cone(c[0], c[1], 1.6, 0, 7 + l * 3, "wWn")
+	if l == 3: dragon_head(at(0, 13, 16), 5)
+static func dragon_head(p: Vector2, r: int) -> void:
+	ball(p, r, "orR")
+	ball(p + Vector2(r * 0.8, r * 0.5), maxi(2, r - 2), "orR")
+	px(p + Vector2(0, -1), "y", 2, 2)
+	line(p + Vector2(-r + 1, -r), p + Vector2(-r - 3, -r - 5), "w", 1, 2)
+	line(p + Vector2(1, -r), p + Vector2(0, -r - 5), "w", 1, 2)
+static func b_dragontower(l: int) -> void:
+	var z := post(l, "fnN")
+	dragon_head(at(0, 0, z + 4), 4 + l)
+	flame(at(0, 0, z + 1) + Vector2(9 + l, 2), 6 + l * 2)
+	if l == 3: for c in [[-6, 6], [6, -6]]: flame(at(c[0], c[1], z), 9)
+static func b_hatchery(l: int) -> void:
+	pad("n", "N")
+	for i in 26: line(at(cos(i * 0.9) * 9, sin(i * 0.9) * 9, i % 4), at(cos(i * 0.9 + 0.7) * 10, sin(i * 0.9 + 0.7) * 10, 2 + i % 3), "o" if i % 3 else "N")
+	for c in [[0, 0], [-6, 3], [5, -4], [4, 6], [-3, -6]].slice(0, l * 2 - 1):
+		var p := at(c[0], c[1], 5)
+		ball(p, 4, "wfF")
+		ball(p - Vector2(0, 2), 3, "wfF")
+		px(p + Vector2(-1, 0), "r", 2, 2)
+		px(p + Vector2(1, -3), "r", 1, 2)
+	if l == 3: dragon_head(at(0, 0, 15), 4)
+static func b_dragonshrine(l: int) -> void:
+	for i in l + 1: box(0, 0, 13 - i * 3, 13 - i * 3, i * 4, 4, "fnN")
+	var z := (l + 1) * 4.0
+	for s in [[-5, 5], [5, -5]]: box(s[0], s[1], 1.2, 1.2, z - 4, 10 + l * 3, "yoN", false)
+	flame(at(0, 0, z), 11 + l * 4)
+	if l > 1: gold_trim(0, 0, 13, 13, 3)
+	if l == 3: for s in [[-12, 12], [12, -12]]: dragon_head(at(s[0], s[1], 9), 3)

@@ -22,13 +22,13 @@
 | 칸 | 뜻 |
 |---|---|
 | id | 겹치지 않는 영어 이름 |
-| king | 누구의 카드인지: steel bone forest fire frost gold sand storm clock, 모두의 카드는 neutral |
+| king | 누구의 카드인지: steel bone forest fire frost gold sand storm clock blood tide dragon, 모두의 카드는 neutral |
 | rarity | common 일반, uncommon 고급, rare 희귀, legendary 전설. 높을수록 드물게 나와요 |
 | type | troop 병력, tower 탑, building 건물, enchant 강화, tome 비법 |
 | stats | 병력과 탑만 적어요. `[1, 2, 3]`처럼 세 개를 적으면 레벨별 값이에요 |
 | effects | 효과 목록. 몇 개든 넣을 수 있어요 |
 
-stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 사거리, speed 이동 속도, size 몸 크기, shot 쏘는 것(bolt arrow soul leaf fire ember ice coin bullet ball beam bolt_l, 없으면 근접)
+stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 사거리, speed 이동 속도, armor 방어력(100이면 피해가 절반), crit 치명타 확률(0.1 = 10%, 피해 2배), size 몸 크기, shot 쏘는 것(bolt arrow soul leaf fire ember ice coin bullet ball beam bolt_l water blood, 없으면 근접)
 
 ## 2. 효과 적는 법
 
@@ -45,6 +45,7 @@ stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 
 | atk | 공격력 {v} |
 | hp | 체력 {v} |
 | haste | 공격 속도 {v} |
+| armor | 방어력 {v} |
 | count | 병사 {v} |
 | level | 레벨 {v} |
 | destroy | 없앱니다 |
@@ -74,7 +75,10 @@ stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 
 | repair | 피해의 {n}만큼 성을 수리 |
 | splash | 주변까지 피해 |
 | chain | 다른 적 {n}명에게 번개가 튐 |
-| crit | {n} 확률로 2.5배 피해 |
+| crit | 치명타 확률 +{n} (피해 2배) |
+| execute | 체력이 {n} 아래인 적을 처형 (적 왕은 제외) |
+| sunder | 적 방어력 {n} 깎기 |
+| knock | 적을 {n}만큼 밀어냄 |
 | shield | 체력의 {n}만큼 보호막 |
 | heal_self | 체력 {n} 회복 |
 | heal_all | 모든 아군의 체력 {n} 회복 |
@@ -88,6 +92,7 @@ stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 
 | freeze_all | 모든 적을 {n} 동안 얼림 |
 | slow_all | 모든 적을 {n} 동안 느리게 |
 | strike | 무작위 적에게 벼락 (성 공격력의 {n}) |
+| knock_all | 파도가 모든 적을 {n}만큼 밀어냄 |
 
 ## 3. 완전히 새로운 효과 만들기
 

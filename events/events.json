@@ -1,20 +1,20 @@
 [
  {"id": "frontier", "name": "변방의 땅", "art": "flag", "fixed": true, "text": "정찰대가 돌아왔습니다. 땅은 있지만 거저 얻을 수는 없습니다.", "choices": [
-  {"label": "개척단을 보낸다", "cost": 35, "effects": [{"do": "unlock", "value": 1}]},
-  {"label": "마물을 토벌한다", "note": "다음 전투의 적이 40% 강해집니다. 이기면 땅 2칸.", "effects": [{"do": "bounty", "value": 0.4, "effects": [{"do": "unlock", "value": 2}]}]},
-  {"label": "포기한다", "effects": [{"do": "gold", "value": 10}]}]},
+  {"label": "개척단을 보낸다", "cost": 60, "effects": [{"do": "unlock", "value": 1}]},
+  {"label": "마물을 토벌한다", "note": "다음 전투의 적이 50% 강해집니다. 이기면 땅 1칸.", "effects": [{"do": "bounty", "value": 0.5, "effects": [{"do": "unlock", "value": 1}]}]},
+  {"label": "포기한다", "effects": [{"do": "gold", "value": 5}]}]},
  {"id": "smith", "name": "떠돌이 대장장이", "art": "sword", "text": "그을린 손의 대장장이가 솜씨를 보여 주겠다고 합니다.", "choices": [
   {"label": "최고의 솜씨를 산다", "cost": 25, "effects": [{"do": "level", "to": "random", "targets": 1, "value": 1}]},
   {"label": "칼만 갈아 달라고 한다", "effects": [{"do": "atk", "to": "random", "targets": 2, "value": 0.15}]}]},
  {"id": "cursedgold", "name": "저주받은 보물", "art": "coin", "text": "봉인된 상자에서 금화가 쏟아집니다. 멀리서 북소리가 들립니다.", "choices": [
-  {"label": "전부 챙긴다", "note": "다음 전투의 적이 30% 강해집니다.", "effects": [{"do": "gold", "value": 60}, {"do": "enemy_power", "value": 0.3}]},
+  {"label": "전부 챙긴다", "note": "다음 전투의 적이 30% 강해집니다.", "effects": [{"do": "gold", "value": 35}, {"do": "enemy_power", "value": 0.3}]},
   {"label": "상자를 닫는다", "effects": [{"do": "hp", "to": "all", "value": 0.05}]}]},
  {"id": "wedding", "name": "왕실 혼례", "art": "heart", "text": "이웃 왕국이 혼례 선물을 보내왔습니다.", "choices": [
   {"label": "선물 상자를 연다", "effects": [{"do": "pick", "value": 3, "rarity": "rare"}]},
-  {"label": "지참금을 받는다", "effects": [{"do": "gold", "value": 45}]}]},
+  {"label": "지참금을 받는다", "effects": [{"do": "gold", "value": 22}]}]},
  {"id": "mine", "name": "버려진 광산", "art": "skull", "text": "갱도 깊은 곳에서 무언가 반짝입니다.", "choices": [
-  {"label": "깊이 들어간다", "effects": [{"do": "gamble", "value": 0.55, "win": [{"do": "gold", "value": 80}], "lose": [{"do": "count", "to": "random", "targets": 1, "value": -2}]}]},
-  {"label": "입구만 살핀다", "effects": [{"do": "gold", "value": 15}]}]},
+  {"label": "깊이 들어간다", "effects": [{"do": "gamble", "value": 0.55, "win": [{"do": "gold", "value": 40}], "lose": [{"do": "count", "to": "random", "targets": 1, "value": -2}]}]},
+  {"label": "입구만 살핀다", "effects": [{"do": "gold", "value": 8}]}]},
  {"id": "duel", "name": "거인의 결투장", "art": "sword", "text": "거인이 도전장을 던졌습니다. 상품은 전설입니다.", "choices": [
   {"label": "도전을 받는다", "note": "다음 전투의 적이 60% 강해집니다. 이기면 전설 카드.", "effects": [{"do": "bounty", "value": 0.6, "effects": [{"do": "pick", "value": 3, "rarity": "legendary"}]}]},
   {"label": "정중히 거절한다", "effects": [{"do": "draw", "value": 1}]}]},
@@ -37,7 +37,7 @@
   {"label": "자리를 뜬다", "effects": []}]},
  {"id": "bounty_harvest", "name": "대풍년", "art": "harvest", "text": "창고가 모자랄 만큼 곡식이 쌓였습니다.", "choices": [
   {"label": "한 번 더 거둔다", "note": "모든 건물의 매년 효과가 한 번 더 일어납니다.", "effects": [{"do": "harvest", "value": 1}]},
-  {"label": "곡식을 판다", "effects": [{"do": "gold", "value": 40}]}]},
+  {"label": "곡식을 판다", "effects": [{"do": "gold", "value": 20}]}]},
  {"id": "mercs", "name": "용병단의 제안", "art": "flag", "text": "이름난 용병단이 깃발을 내려놓고 계약서를 내밉니다.", "choices": [
   {"label": "정예를 고용한다", "cost": 45, "effects": [{"do": "pick", "value": 3, "rarity": "rare", "types": ["troop"]}]},
   {"label": "신병을 고용한다", "cost": 12, "effects": [{"do": "pick", "value": 3, "types": ["troop"]}]},
@@ -45,9 +45,9 @@
  {"id": "prophet", "name": "눈먼 예언자", "art": "star", "text": "\"지금은 아무 일도 없을 것입니다. 그러나 네 해 뒤에는...\"", "choices": [
   {"label": "풍요를 예언받는다", "note": "4년 뒤 모든 병력 칸의 병사 +4.", "effects": [{"do": "later", "years": 4, "effects": [{"do": "count", "to": "all", "value": 4}]}]},
   {"label": "전쟁을 예언받는다", "note": "4년 뒤 모든 칸의 공격력 +35%.", "effects": [{"do": "later", "years": 4, "effects": [{"do": "atk", "to": "all", "value": 0.35}]}]},
-  {"label": "영토를 예언받는다", "note": "4년 뒤 땅 2칸.", "effects": [{"do": "later", "years": 4, "effects": [{"do": "unlock", "value": 2}]}]}]},
+  {"label": "영토를 예언받는다", "note": "4년 뒤 땅 1칸.", "effects": [{"do": "later", "years": 4, "effects": [{"do": "unlock", "value": 1}]}]}]},
  {"id": "tournament", "name": "마상 시합", "art": "sword", "text": "기사들이 왕의 이름을 걸고 겨루자고 합니다.", "choices": [
-  {"label": "30골드를 건다", "cost": 30, "effects": [{"do": "gamble", "value": 0.6, "win": [{"do": "gold", "value": 70}, {"do": "draw", "value": 1, "rarity": "uncommon"}], "lose": []}]},
+  {"label": "15골드를 건다", "cost": 15, "effects": [{"do": "gamble", "value": 0.6, "win": [{"do": "gold", "value": 32}, {"do": "draw", "value": 1, "rarity": "uncommon"}], "lose": []}]},
   {"label": "병사들을 내보낸다", "effects": [{"do": "haste", "to": "random", "targets": 2, "value": 0.12}]}]},
  {"id": "eclipse", "name": "검은 태양", "art": "skull", "text": "한낮에 해가 사라졌습니다. 왕들은 모두 하늘을 올려다봅니다.", "choices": [
   {"label": "어둠을 받아들인다", "note": "남은 모든 전투의 적이 8% 강해집니다.", "effects": [{"do": "enemy_forever", "value": 0.08}, {"do": "atk", "to": "all", "value": 0.2}]},

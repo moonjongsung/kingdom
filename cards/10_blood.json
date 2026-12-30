@@ -1,0 +1,17 @@
+{
+"king": {"id": "blood", "name": "핏빛 백작", "title": "밤은 길고 목마르다", "style": "흡혈", "color": "d8344e", "world": ["2a1626", "4a2236", "6e3446"], "level": 3,
+ "desc": "때릴수록 회복하고, 약해진 적의 숨통을 끊습니다.",
+ "start": ["bloodthrall", "bat", "crypt"], "army": ["bloodthrall", "bat", "vampire"],
+ "trait": [{"when": "hit", "do": "leech", "value": 0.2}]},
+"cards": [
+ {"id": "castle_blood", "name": "핏빛 저택", "rarity": "common", "type": "base", "stats": {"atk": [14, 25, 41], "cd": 0.9, "range": 230, "shot": "blood"}, "effects": [{"when": "hit", "do": "repair", "value": [0.5, 0.7, 1.0]}]},
+ {"id": "bloodthrall", "name": "피의 하인", "rarity": "common", "type": "troop", "stats": {"count": [4, 6, 8], "hp": [70, 91, 118], "atk": [10, 13, 18], "cd": 0.7, "range": 12, "speed": 39, "armor": [6, 9, 13]}, "effects": [{"when": "hit", "do": "leech", "value": 0.15}]},
+ {"id": "bat", "name": "박쥐 떼", "rarity": "common", "type": "troop", "stats": {"count": [6, 9, 13], "hp": [23, 31, 41], "atk": [6, 8, 11], "cd": 0.4, "range": 11, "speed": 66, "size": 4, "armor": [0, 1, 2]}, "effects": [{"when": "hit", "do": "leech", "value": 0.3}]},
+ {"id": "crypt", "name": "지하 납골당", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "atk", "to": "neighbors", "value": [0.05, 0.08, 0.13]}, {"when": "kill", "do": "heal_self", "to": "neighbors", "value": [0.1, 0.16, 0.25]}]},
+ {"id": "bloodtower", "name": "핏빛 첨탑", "rarity": "uncommon", "type": "tower", "stats": {"atk": [24, 42, 70], "cd": 1.15, "range": 260, "shot": "blood"}, "effects": [{"when": "hit", "do": "execute", "value": 0.12}]},
+ {"id": "bloodfang", "name": "흡혈 송곳니", "rarity": "uncommon", "type": "enchant", "effects": [{"when": "hit", "do": "leech", "value": 0.2}, {"when": "hit", "do": "crit", "value": 0.15}]},
+ {"id": "bloodfountain", "name": "피의 분수", "rarity": "rare", "type": "building", "effects": [{"when": "year", "do": "hp", "to": "neighbors", "value": [0.08, 0.13, 0.2]}, {"when": "hit", "do": "leech", "to": "neighbors", "value": [0.12, 0.2, 0.3]}]},
+ {"id": "guillotine", "name": "처형 선고", "rarity": "rare", "type": "enchant", "effects": [{"when": "hit", "do": "execute", "value": 0.25}]},
+ {"id": "vampire", "name": "흡혈 군주", "rarity": "legendary", "type": "troop", "stats": {"count": [2, 3, 4], "hp": [330, 430, 560], "atk": [40, 55, 76], "cd": 0.88, "range": 14, "speed": 53, "armor": [18, 25, 34], "crit": [0.1, 0.15, 0.2]}, "effects": [{"when": "hit", "do": "leech", "value": 0.35}, {"when": "kill", "do": "summon", "card": "bat", "value": 1}]}
+]
+}

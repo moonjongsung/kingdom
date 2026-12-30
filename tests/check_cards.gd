@@ -20,6 +20,11 @@ func _init() -> void:
 			if not Data.CARDS.has(id): _fail("왕 %s: 카드 %s 가 없습니다" % [k, id])
 		if not Data.KINGS[k].has("base"): _fail("왕 %s: 성 카드가 없습니다" % k)
 	for id in Data.EVENTS:
+		var said := []
+		for ch in Data.EVENTS[id].choices:
+			var t: String = str(ch.get("cost", 0)) + ch.get("note", ", ".join(Effects.describe_all(ch.effects)))
+			if said.has(t): _fail("이벤트 %s: 선택지 설명이 똑같습니다: %s" % [id, t])
+			said.append(t)
 		for ch in Data.EVENTS[id].choices: _effects("이벤트 " + id, ch.effects, false)
 	for id in Data.DECREES: _effects("칙령 " + id, Data.DECREES[id].effects, true)
 	print("CARDS 카드 %d장, 왕 %d명, 이벤트 %d개, 칙령 %d개, 문제 %d개" % [Data.CARDS.size(), Data.KINGS.size(), Data.EVENTS.size(), Data.DECREES.size(), bad])
