@@ -19,8 +19,8 @@
  {"id": "loot1", "name": "눈썰미", "icon": "scroll", "at": [464, 72], "parent": "luck1", "cost": 3, "effects": [{"when": "play", "do": "more_options", "value": 1}]},
  {"id": "gift1", "name": "왕가의 유산", "icon": "goblet", "at": [370, 116], "parent": "trade1", "cost": 2, "effects": [{"when": "play", "do": "pick", "rarity": "uncommon", "value": 3}]},
 
- {"id": "gold1", "name": "두둑한 주머니", "icon": "coin", "at": [394, 272], "parent": "root", "cost": 1, "effects": [{"when": "play", "do": "gold", "value": 12}]},
- {"id": "income1", "name": "작은 영지", "icon": "harvest", "at": [454, 250], "parent": "gold1", "cost": 1, "effects": [{"when": "play", "do": "income", "value": 2}]},
+ {"id": "gold1", "name": "두둑한 주머니", "icon": "coin", "at": [394, 272], "parent": "root", "cost": 1, "effects": [{"when": "play", "do": "gold", "value": 6}]},
+ {"id": "income1", "name": "작은 영지", "icon": "harvest", "at": [454, 250], "parent": "gold1", "cost": 1, "effects": [{"when": "play", "do": "income", "value": 1}]},
  {"id": "draw1", "name": "준비된 출정", "icon": "banquet", "at": [514, 220], "parent": "income1", "cost": 2, "effects": [{"when": "play", "do": "draw", "value": 1}]},
  {"id": "land1", "name": "개척자의 지도", "icon": "map", "at": [562, 176], "parent": "draw1", "cost": 3, "effects": [{"when": "play", "do": "unlock", "value": 1}]},
  {"id": "life1", "name": "두 번째 기회", "icon": "ember", "at": [490, 170], "parent": "income1", "cost": 3, "effects": [{"when": "play", "do": "life", "value": 1}]},

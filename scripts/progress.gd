@@ -2,6 +2,9 @@ class_name Progress
 ## 판이 끝나도 남는 것: 스킬 점수, 찍은 스킬, 열린 고난 단계.
 ## 테스트는 path를 비워 두고 돌려서 진짜 저장 파일을 건드리지 않는다.
 
+## 테스트 버전: 고난 단계를 모두 열어 둔다. false로 바꾸면 깬 만큼만 열린다 (깬 기록은 그대로 저장된다).
+const UNLOCK_ALL_TRIALS := true
+
 static var path := "user://progress.json"
 static var points := 0
 static var owned: Array = []
@@ -22,7 +25,7 @@ static func restore() -> void:
 	points = maxi(0, int(d.get("points", 0)))
 	owned = Array(d.get("owned", [])).filter(func(id): return Data.SKILLS.has(id))
 	top_trial = clampi(int(d.get("top_trial", 0)), 0, Data.TRIALS.size() - 1)
-	trial = clampi(int(d.get("trial", 0)), 0, top_trial)
+	trial = clampi(int(d.get("trial", 0)), 0, max_trial())
 
 static func save() -> void:
 	if path == "": return
@@ -31,6 +34,10 @@ static func save() -> void:
 		push_error("진행 상황을 저장하지 못했습니다")
 		return
 	f.store_string(JSON.stringify({"points": points, "owned": owned, "top_trial": top_trial, "trial": trial}))
+
+## 지금 고를 수 있는 가장 높은 단계
+static func max_trial() -> int:
+	return Data.TRIALS.size() - 1 if UNLOCK_ALL_TRIALS else top_trial
 
 static func parents(id: String) -> Array:
 	var p = Data.SKILLS[id].get("parent", [])
@@ -56,15 +63,15 @@ static func reset() -> void:
 	save()
 
 static func set_trial(n: int) -> void:
-	trial = clampi(n, 0, top_trial)
+	trial = clampi(n, 0, max_trial())
 	save()
 
 ## 한 판이 끝났을 때. 새 단계가 열렸으면 true
 static func finish(g: Game) -> bool:
 	points += g.skill_points()
-	var opened := g.victory and g.trial == top_trial and top_trial < Data.TRIALS.size() - 1
+	var opened := g.victory and g.trial >= top_trial and top_trial < Data.TRIALS.size() - 1
 	if opened:
-		top_trial += 1
-		trial = top_trial
+		top_trial = mini(g.trial + 1, Data.TRIALS.size() - 1)
+		if not UNLOCK_ALL_TRIALS: trial = top_trial
 	save()
-	return opened
+	return opened and not UNLOCK_ALL_TRIALS

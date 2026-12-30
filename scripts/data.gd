@@ -15,7 +15,8 @@ const HAND_LIMIT := 2
 const RARITIES := ["common", "uncommon", "rare", "legendary"]
 const RARITY_NAMES := {"common": "일반", "uncommon": "고급", "rare": "희귀", "legendary": "전설"}
 const RARITY_COLORS := {"common": Color("b9b4c4"), "uncommon": Color("6fd08a"), "rare": Color("6aa8ff"), "legendary": Color("ffb43c")}
-const RARITY_WEIGHTS := [60.0, 27.0, 10.0, 3.0]
+const RARITY_WEIGHTS := [62.0, 27.0, 10.0, 1.0]
+const REROLL := 30         # 새로고침 값이 매번 이만큼 오른다
 const PRICES := {"common": 12, "uncommon": 20, "rare": 34, "legendary": 60}
 const TYPES := ["base", "troop", "tower", "building", "enchant", "tome"]
 const TYPE_NAMES := {"base": "성", "troop": "병력", "tower": "탑", "building": "건물", "enchant": "강화", "tome": "비법"}
@@ -30,7 +31,7 @@ const KING_EDGE := 0.15  # 왕 상성이 유리한 쪽의 추가 피해
 const COUNTERS := {"shoot": "crossbow", "foot": "archer", "rider": "fishman", "mage": "wolf", "heavy": "icemage"}
 ## 고난 단계: 앞 단계의 내용이 모두 쌓인다
 const TRIALS := ["보통 난이도", "모든 적 +12%", "모든 적 +12%, 상점이 25% 비싸짐", "모든 적 +12%, 대비 부대가 3년부터 매년 옴", "모든 적 +12%, 적이 첫해부터 왕의 힘을 씀",
-	"모든 적 +12%, 목숨 2개로 시작", "모든 적 +15%, 승리 골드 -3", "모든 적 +15%, 침공하는 왕이 두 배로 튼튼함", "모든 적 +20%, 적 병사가 3년 일찍 진화"]
+	"모든 적 +12%, 목숨 2개로 시작", "모든 적 +15%, 승리 골드 -1", "모든 적 +15%, 침공하는 왕이 두 배로 튼튼함", "모든 적 +20%, 적 병사가 3년 일찍 진화"]
 
 static var KINGS := {}   # 고를 수 있는 왕, 파일 이름 순서
 static var CARDS := {}   # id -> 카드

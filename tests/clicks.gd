@@ -134,6 +134,15 @@ func _run() -> void:
 	_check(Progress.points == 3, "중간에 그만둬도 점수가 남음")
 	Progress.trial = 0
 	Progress.points = 0
+	# 상점 새로고침
+	await _fresh()
+	m.game.gold = 40
+	m.game.queue.assign([{"t": "shop", "options": ["tax", "farm", "archer"], "sold": [], "from": [["steel"], "common", 0.0, []]}])
+	await _wait(3)
+	await _click(m.REROLL.get_center())
+	_check(m.game.gold == 10 and m.game.queue[0].rerolls == 1, "새로고침 버튼")
+	await _click(m.REROLL.get_center())
+	_check(m.game.gold == 10 and m.toast_t > 0, "골드가 모자란 새로고침 안내")
 	# 땅 열기
 	await _fresh()
 	m.game.queue.assign([{"t": "unlock", "n": 2}])

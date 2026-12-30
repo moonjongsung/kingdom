@@ -47,7 +47,7 @@ func _init() -> void:
 	_check(is_equal_approx(s.maxhp / p.maxhp, 1.06), "튼튼한 몸 체력")
 	_check(is_equal_approx(s.armor - p.armor, 5.0), "두꺼운 가죽 방어력")
 	_check(is_equal_approx(s.crit - p.crit, 0.04), "급소 찌르기 치명타")
-	_check(strong.gold - plain.gold == 12 and strong.lives == 4, "골드와 목숨 스킬")
+	_check(strong.gold - plain.gold == 6 and strong.lives == 4, "골드와 목숨 스킬")
 	_check(strong.castle_health() > plain.castle_health(), "성 체력 스킬")
 	# 고난 단계
 	var last := 0.0
@@ -56,6 +56,28 @@ func _init() -> void:
 		_check(g.enemy_mult() > last, "고난 %d단계의 적이 더 세다" % t)
 		last = g.enemy_mult()
 	_check(_run(5, []).lives == 2 and _run(2, []).price("tax") > plain.price("tax"), "고난 단계의 목숨과 상점 값")
+	# 상점: 살 때마다 두 배, 새로고침은 30 60 90
+	var shop := _run(0, [])
+	shop.gold = 1000
+	shop.queue.assign([{"t": "shop", "options": ["farm", "tax", "archer"], "sold": [], "from": [["steel"], "common", 0.0, []]}])
+	_check(shop.price("farm") == 12 and shop.buy(0) and shop.price("tax") == 24 and shop.buy(1) and shop.price("archer") == 48, "살 때마다 값이 두 배")
+	var paid := []
+	for i in 3:
+		var had := shop.gold
+		shop.reroll()
+		paid.append(had - shop.gold)
+	_check(paid == [30, 60, 90], "새로고침 30 60 90")
+	_check(shop.queue[0].sold.is_empty() and shop.price("farm") == 48, "새로고침해도 오른 값은 그대로")
+	shop.gold = 100
+	_check(not shop.reroll() and shop.gold == 100, "골드가 모자라면 새로고침 불가")
+	# 전설은 마지막 해에도 드물다
+	var rare := _run(0, [])
+	for y in [1, 20]:
+		rare.year = y
+		var hits := 0
+		for i in 20000: if rare.roll_rarity() == 3: hits += 1
+		print("전설 확률 %d년: %.1f%%" % [y, hits / 200.0])
+		_check(hits < 500, "%d년 전설 확률 2.5%% 아래" % y)
 	# 점수와 저장
 	Progress.path = "user://test_progress.json"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
@@ -63,7 +85,8 @@ func _init() -> void:
 	_check(not Progress.buy("root"), "점수가 없으면 배울 수 없다")
 	plain.kings_beaten = 3
 	plain.victory = true
-	_check(Progress.finish(plain) and Progress.points == 5 and Progress.top_trial == 1, "완주하면 5점과 다음 단계")
+	Progress.finish(plain)
+	_check(Progress.points == 5 and Progress.top_trial == 1, "완주하면 5점과 다음 단계")
 	_check(not Progress.buy("crit1") and Progress.buy("root") and Progress.buy("might1") and Progress.buy("crit1"), "아래 가지부터 배운다")
 	Progress.restore()
 	_check(Progress.points == 2 and Progress.owned == ["root", "might1", "crit1"] and Progress.top_trial == 1, "껐다 켜도 남는다")

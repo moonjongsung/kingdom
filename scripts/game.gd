@@ -13,7 +13,7 @@ var enemy := ""
 var enemy_ally := ""
 var year := 0
 var lives := 3
-var gold := 15
+var gold := 10
 var income := 0
 var luck := 0.0
 var discount := 0.0
@@ -86,7 +86,7 @@ func shuffle(a: Array) -> void:
 ## 등급이 높을수록 드물다. 해가 갈수록, 운이 좋을수록 높은 등급이 조금씩 더 나온다.
 func rarity_weights(bonus: float = 0.0) -> Array:
 	var l := luck + bonus + (year - 1) * 0.14
-	return [Data.RARITY_WEIGHTS[0] * pow(0.82, l), Data.RARITY_WEIGHTS[1], Data.RARITY_WEIGHTS[2] * pow(1.14, l), Data.RARITY_WEIGHTS[3] * pow(1.24, l)]
+	return [Data.RARITY_WEIGHTS[0] * pow(0.82, l), Data.RARITY_WEIGHTS[1], Data.RARITY_WEIGHTS[2] * pow(1.14, l), Data.RARITY_WEIGHTS[3] * pow(1.1, l)]
 
 func roll_rarity(at_least: String = "common", bonus: float = 0.0) -> int:
 	var w := rarity_weights(bonus)
@@ -277,7 +277,7 @@ func discard(hand_index: int) -> bool:
 	return true
 
 static func discard_value(id: String) -> int:
-	return [2, 3, 5, 8][Data.RARITIES.find(Data.CARDS[id].rarity)]
+	return [1, 1, 2, 4][Data.RARITIES.find(Data.CARDS[id].rarity)]
 
 func ready_to_fight() -> bool:
 	return has_base() and hand.size() <= Data.HAND_LIMIT and queue.is_empty()
@@ -306,8 +306,8 @@ func finish_battle(b: Battle) -> void:
 			return
 		var bonus := 3.0 if war.has(enemy) else 0.0
 		if year in Data.BOSS_YEARS:
-			queue.append({"t": "pick", "options": roll_options(3 + extra_options, [enemy], "rare", 1.0), "count": loot_count, "title": "왕의 보물을 고르세요"})
-		else: queue.append({"t": "pick", "options": roll_options(3 + extra_options, [enemy], "common", bonus), "count": loot_count, "title": "전리품을 고르세요"})
+			queue.append({"t": "pick", "options": roll_options(3 + extra_options, [enemy], "rare", 1.0), "from": [[enemy], "rare", 1.0, []], "count": loot_count, "title": "왕의 보물을 고르세요"})
+		else: queue.append({"t": "pick", "options": roll_options(3 + extra_options, [enemy], "common", bonus), "from": [[enemy], "common", bonus, []], "count": loot_count, "title": "전리품을 고르세요"})
 		if not prize.is_empty(): Effects.run_kingdom(self, prize, -1)
 	else:
 		lives -= 1
@@ -316,7 +316,7 @@ func finish_battle(b: Battle) -> void:
 	match what:
 		"shop":
 			var stock := roll_options(5, Data.KINGS.keys() + ["neutral"], "common", 1.5)
-			queue.append({"t": "shop", "options": stock, "sold": []})
+			queue.append({"t": "shop", "options": stock, "sold": [], "from": [Data.KINGS.keys() + ["neutral"], "common", 1.5, []]})
 		"council":
 			var ids := Data.DECREES.keys()
 			shuffle(ids)
@@ -339,7 +339,7 @@ func _random_event() -> String:
 	return id
 
 func win_gold() -> int:
-	return 6 + year / 3 - (3 if trial >= 6 else 0)
+	return 3 + year / 6 - (1 if trial >= 6 else 0)
 
 ## 판이 끝나면 받는 스킬 점수: 물리친 왕마다 1점, 끝까지 버티면 2점과 고난 단계만큼 더
 func skill_points() -> int:
@@ -381,8 +381,27 @@ func choose_event(i: int) -> void:
 	message = ""
 	Effects.run_kingdom(self, choice.effects, -1)
 
+## 이번 상점에서 한 장 살 때마다 남은 카드 값이 두 배가 된다
 func price(id: String) -> int:
-	return roundi(Data.PRICES[Data.CARDS[id].rarity] * (1.25 if trial >= 2 else 1.0) * (1.0 - discount))
+	var bought: int = queue[0].get("bought", 0) if not queue.is_empty() else 0
+	return roundi(Data.PRICES[Data.CARDS[id].rarity] * (1.25 if trial >= 2 else 1.0) * (1.0 - discount)) * int(pow(2, bought))
+
+## 새로고침 값: 같은 화면에서 30, 60, 90...
+func reroll_cost() -> int:
+	return Data.REROLL * (int(queue[0].get("rerolls", 0)) + 1)
+
+func can_reroll() -> bool:
+	if queue.is_empty() or not queue[0].has("from"): return false
+	return gold >= reroll_cost() and queue[0].get("taken", []).is_empty()
+
+func reroll() -> bool:
+	if not can_reroll(): return false
+	var s: Dictionary = queue[0]
+	gold -= reroll_cost()
+	s.rerolls = int(s.get("rerolls", 0)) + 1
+	s.options = roll_options(s.options.size(), s.from[0], s.from[1], s.from[2], s.from[3])
+	if s.t == "shop": s.sold = []
+	return true
 
 func buy(i: int) -> bool:
 	var s: Dictionary = queue[0]
@@ -390,6 +409,7 @@ func buy(i: int) -> bool:
 	if s.sold.has(i) or gold < cost: return false
 	gold -= cost
 	s.sold.append(i)
+	s.bought = int(s.get("bought", 0)) + 1
 	hand.append(s.options[i])
 	return true
 

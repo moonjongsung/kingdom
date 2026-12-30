@@ -22,9 +22,10 @@ func _init() -> void:
 	for id in Data.EVENTS:
 		var said := []
 		for ch in Data.EVENTS[id].choices:
-			var t: String = str(ch.get("cost", 0)) + ch.get("note", ", ".join(Effects.describe_all(ch.effects)))
+			var t: String = str(ch.get("cost", 0)) + ch.get("good", "") + ch.get("note", ", ".join(Effects.describe_all(ch.effects)))
 			if said.has(t): _fail("이벤트 %s: 선택지 설명이 똑같습니다: %s" % [id, t])
 			said.append(t)
+			if _hurts(ch.effects) and not (ch.has("good") and ch.has("bad")): _fail("이벤트 %s: \"%s\"는 손해가 있으니 good과 bad를 모두 적어야 합니다" % [id, ch.label])
 		for ch in Data.EVENTS[id].choices: _effects("이벤트 " + id, ch.effects, false)
 	for id in Data.DECREES: _effects("칙령 " + id, Data.DECREES[id].effects, true)
 	for id in Data.SKILLS:
@@ -54,6 +55,10 @@ func _effects(owner: String, list: Array, need_when: bool) -> void:
 		if Effects.describe(e).contains("{"): _fail("%s: 설명을 만들 수 없습니다" % owner)
 		for k in ["effects", "win", "lose"]:
 			if e.has(k): _effects(owner, e[k], false)
+
+## 손해가 있는 선택지인지
+func _hurts(list: Array) -> bool:
+	return list.any(func(e): return e.do in ["enemy_power", "enemy_forever", "bounty", "gamble"] or (e.get("value", 0) is float and e.value < 0))
 
 func _fail(s: String) -> void:
 	bad += 1

@@ -208,8 +208,9 @@ static func do_luck(c: Ctx) -> void: c.game.luck += c.v * 1.5
 static func do_draw(c: Ctx) -> void:
 	for i in int(c.v): c.game.hand.append(c.game.roll_card([c.game.king], c.e.get("rarity", "common")))
 static func do_pick(c: Ctx) -> void:
-	var options := c.game.roll_options(int(c.v), Data.KINGS.keys() + ["neutral"], c.e.get("rarity", "common"), c.e.get("luck", 0), c.e.get("types", []))
-	c.game.queue.append({"t": "pick", "options": options, "count": 1, "title": "카드를 고르세요"})
+	var from := [Data.KINGS.keys() + ["neutral"], c.e.get("rarity", "common"), c.e.get("luck", 0), c.e.get("types", [])]
+	var options := c.game.roll_options(int(c.v), from[0], from[1], from[2], from[3])
+	c.game.queue.append({"t": "pick", "options": options, "from": from, "count": 1, "title": "카드를 고르세요"})
 static func do_unlock(c: Ctx) -> void:
 	c.game.queue.append({"t": "unlock", "n": int(c.v)})
 static func do_meteor(c: Ctx) -> void: c.game.meteors += int(c.v)

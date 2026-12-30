@@ -87,7 +87,7 @@ static func enemy_level(year: int, trial: int = 0) -> int:
 	return 1 if year < 6 else (2 if year < 13 else 3)
 
 static func enemy_power(year: int) -> float:
-	return 0.78 * pow(1.075, year - 1)
+	return 0.92 * pow(1.085, year - 1)
 
 ## 이번 해 적 구성: [{id, lvl, n}]
 static func army(king: String, ally: String, year: int, guard: String = "", trial: int = 0) -> Array:

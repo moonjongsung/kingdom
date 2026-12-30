@@ -15,6 +15,7 @@ const STEP := 1.0 / 60.0
 const TRASH := Rect2(548, 326, 84, 28)
 const FIGHT := Rect2(446, 208, 186, 30)
 const START := Rect2(484, 304, 132, 34)
+const REROLL := Rect2(500, 330, 124, 24)
 const TREE := Rect2(8, 4, 112, 22)
 const TREE_END := Rect2(265, 310, 110, 28)
 const BIG := Vector2(132, 180)  # 왕 카드
@@ -168,8 +169,8 @@ func _notification(what: int) -> void:
 func _advance() -> void:
 	while not game.queue.is_empty() and game.queue[0].t == "unlock" and game.locked_left() == 0:
 		game.queue.pop_front()
-		game.gold += 20
-		_say("더 열 땅이 없어 20골드를 받았어요")
+		game.gold += 10
+		_say("더 열 땅이 없어 10골드를 받았어요")
 	if phase == "after" and game.queue.is_empty():
 		game.next_year()
 		_enter_manage()
@@ -339,6 +340,13 @@ func choose(i: int) -> void:
 			sfx.play("level")
 			_show_changes()
 	_advance()
+
+func reroll() -> void:
+	if game.reroll():
+		sfx.play("level")
+		_say("카드를 새로 펼쳤어요")
+	elif not game.queue[0].get("taken", []).is_empty(): _say("이미 카드를 받아서 새로고침할 수 없어요")
+	else: _say("골드가 모자라요")
 
 func leave() -> void:
 	game.skip()
@@ -667,12 +675,12 @@ func _draw_title() -> void:
 	button(TREE, "스킬트리" + (" (%d점)" % Progress.points if Progress.points > 0 else ""), func(): phase = "tree", true, Color("35583a"))
 	text("강함: %s   약함: %s" % [_names(k.get("beats", [])), _names(Data.beaten_by(ids[pick_king]))], Vector2(0, 248), col.lerp(PAPER, 0.5), 640, HORIZONTAL_ALIGNMENT_CENTER)
 	button(Rect2(484, 272, 22, 24), "<", Progress.set_trial.bind(Progress.trial - 1), Progress.trial > 0, Color("2c2440"))
-	button(Rect2(594, 272, 22, 24), ">", Progress.set_trial.bind(Progress.trial + 1), Progress.trial < Progress.top_trial, Color("2c2440"))
+	button(Rect2(594, 272, 22, 24), ">", Progress.set_trial.bind(Progress.trial + 1), Progress.trial < Progress.max_trial(), Color("2c2440"))
 	text("고난 %d단계" % Progress.trial, Vector2(506, 278), BAD if Progress.trial > 0 else PAPER, 88, HORIZONTAL_ALIGNMENT_CENTER)
 	if Rect2(484, 272, 132, 24).has_point(mouse):
 		var rows := [["고난 %d단계" % Progress.trial, GOLD]]
 		for i in range(mini(1, Progress.trial), Progress.trial + 1): rows.append([Data.TRIALS[i], PAPER])
-		rows.append(["지금 가장 높은 단계를 깨면 다음 단계가 열려요" if Progress.top_trial < Data.TRIALS.size() - 1 else "가장 높은 단계까지 열렸어요", MUTED])
+		rows.append(["지금 가장 높은 단계를 깨면 다음 단계가 열려요" if Progress.max_trial() < Data.TRIALS.size() - 1 else "모든 단계가 열려 있어요", MUTED])
 		tip = {"at": Vector2(420, 266), "above": true, "lines": rows}
 
 func _names(list: Array) -> String:
@@ -1040,7 +1048,7 @@ func _draw_step(s: Dictionary) -> void:
 			var shop: bool = s.t == "shop"
 			var taken: Array = s.sold if shop else s.get("taken", [])
 			text_big("떠돌이 상인" if shop else s.title, Vector2(320, 62), 2, GOLD)
-			text_edge("가진 골드: %d" % game.gold if shop else "%d장 %s받을 수 있어요" % [mini(s.count, s.options.size()) - taken.size(), "더 " if not taken.is_empty() else ""], Vector2(0, 82), PAPER, 640, HORIZONTAL_ALIGNMENT_CENTER)
+			text_edge("가진 골드: %d   한 장 살 때마다 남은 카드 값이 두 배가 돼요" % game.gold if shop else "%d장 %s받을 수 있어요" % [mini(s.count, s.options.size()) - taken.size(), "더 " if not taken.is_empty() else ""], Vector2(0, 82), PAPER, 640, HORIZONTAL_ALIGNMENT_CENTER)
 			var n: int = s.options.size()
 			for i in n:
 				var id: String = s.options[i]
@@ -1054,6 +1062,9 @@ func _draw_step(s: Dictionary) -> void:
 					icon("coin", at + Vector2(24, 106))
 					text(str(game.price(id)), at + Vector2(34, 100), GOLD if game.gold >= game.price(id) else BAD)
 				if over: tip = {"at": Vector2(at.x - 58, 236), "card": [id]}
+			if s.has("from"):
+				var cost := game.reroll_cost()
+				button(REROLL, "새로고침 %d골드" % cost, reroll, true, Color("35583a") if game.can_reroll() else Color("35304a"))
 			button(Rect2(270, 330, 100, 24), "떠나기" if shop else ("받지 않기" if taken.is_empty() else "그만 받기"), leave, true, Color("2c2440"))
 		"event":
 			var ev: Dictionary = Data.EVENTS[s.id]
@@ -1095,8 +1106,12 @@ func _draw_choice(ch: Dictionary, i: int, r: Rect2) -> void:
 	if cost > 0:
 		icon("coin", Vector2(r.end.x - 42, r.position.y + 14))
 		text(str(cost), Vector2(r.end.x - 34, r.position.y + 8), GOLD if ok else BAD)
-	var note: String = ch.get("note", ", ".join(Effects.describe_all(ch.effects)))
-	para(note if note != "" else "아무 일도 일어나지 않습니다", r.position + Vector2(12, 27), r.size.x - 24, PAPER if ok else MUTED)
+	if ch.has("good"):  # 손해와 이득을 나란히 보여 준다
+		para("손해: " + ch.bad, r.position + Vector2(12, 25), r.size.x - 24, BAD if ok else MUTED)
+		para("이득: " + ch.good, r.position + Vector2(12, 42), r.size.x - 24, GOOD if ok else MUTED)
+	else:
+		var note: String = ch.get("note", ", ".join(Effects.describe_all(ch.effects)))
+		para(note if note != "" else "아무 일도 일어나지 않습니다", r.position + Vector2(12, 27), r.size.x - 24, PAPER if ok else MUTED)
 	hits.append({"rect": r, "call": choose.bind(i)})
 
 func _draw_end() -> void:

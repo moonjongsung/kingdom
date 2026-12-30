@@ -63,12 +63,14 @@ static func resolve(g: Game, smart: bool) -> void:
 				else: g.unlock(can[g.rng.randi() % can.size()])
 			"event":
 				var ch: Array = Data.EVENTS[s.id].choices
-				var ok := range(ch.size()).filter(func(i): return g.can_choose(ch[i]) and not (smart and ch[i].effects.any(func(e): return e.do in ["bounty", "life", "enemy_forever"])))
+				var ok := range(ch.size()).filter(func(i): return g.can_choose(ch[i]) and not (smart and ch[i].effects.any(func(e): return e.do in ["bounty", "life"])))
 				if ok.is_empty(): ok = range(ch.size()).filter(func(i): return g.can_choose(ch[i]))
 				g.choose_event(ok[0] if smart else ok[g.rng.randi() % ok.size()])
 			"shop":
-				for i in s.options.size():
-					if smart or g.rng.randf() < 0.5: g.buy(i)
+				# 한 장 살 때마다 비싸지므로 제일 좋은 것부터 산다
+				for k in s.options.size():
+					var i := want(g, s.options, smart, s.sold)
+					if not g.buy(i): break
 				g.skip()
 			"council": g.take_decree(g.rng.randi() % 3)
 			"diplomat": g.diplomacy(0, true)
