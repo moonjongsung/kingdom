@@ -2,8 +2,23 @@
 
 나인킹즈에서 영감을 받은 도트풍 덱빌딩 오토배틀러입니다. Godot 4.8로 만들었고 그림과 소리는 모두 코드로 만듭니다.
 
-- **실행**: `play.bat` 더블클릭
 - **카드 추가**: [docs/CARDS.md](docs/CARDS.md)
+
+## 실행하는 방법
+
+먼저 이 페이지 위쪽의 초록색 **Code** 버튼을 누르고 **Download ZIP**으로 받아 압축을 풉니다. 게임을 실행하려면 무료 프로그램인 Godot 4.8(.NET이 아닌 기본 버전)이 필요합니다.
+
+**윈도우**
+
+1. [Godot 윈도우용](https://godotengine.org/download/windows)을 받아 압축을 풉니다.
+2. `Godot_v4.8`로 시작하는 exe 파일을 `play.bat`이 있는 폴더에 넣습니다.
+3. `play.bat`을 더블클릭합니다. 처음에는 준비하느라 조금 걸립니다.
+
+**맥** (아직 직접 시험해 보지 못했습니다)
+
+1. [Godot 맥용](https://godotengine.org/download/macos)을 받아 실행합니다.
+2. **가져오기(Import)**를 눌러 게임 폴더의 `project.godot`을 고릅니다.
+3. 프로젝트가 열리면 오른쪽 위의 재생 버튼(▶)을 누릅니다.
 
 ## 규칙
 
