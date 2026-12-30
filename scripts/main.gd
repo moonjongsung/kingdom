@@ -15,6 +15,8 @@ const STEP := 1.0 / 60.0
 const TRASH := Rect2(548, 326, 84, 28)
 const FIGHT := Rect2(446, 208, 186, 30)
 const START := Rect2(484, 304, 132, 34)
+const TREE_BACK := Rect2(520, 4, 112, 22)
+const TREE_RESET := Rect2(520, 30, 112, 22)
 const REROLL := Rect2(500, 330, 124, 24)
 const TREE := Rect2(8, 4, 112, 22)
 const TREE_END := Rect2(265, 310, 110, 28)
@@ -46,7 +48,7 @@ var banner: Array = []
 var banner_t := 0.0
 var prev_worth := 0
 var worth := 0
-var earned := 0         # 이번 판에서 받은 스킬 점수
+var earned := [0, 0]         # 이번 판에서 받은 스킬 점수
 var opened := false     # 새 고난 단계가 열렸는지
 
 func _ready() -> void:
@@ -64,7 +66,7 @@ func _ready() -> void:
 func new_run(k: String, seed_value: int = -1) -> void:
 	game = Game.new()
 	game.start(k, seed_value, Progress.trial, Progress.owned)
-	earned = 0
+	earned = [0, 0]
 	opened = false
 	fx.clear()
 	battle = null
@@ -159,7 +161,7 @@ func _after_result() -> void:
 func _bank() -> void:
 	if game == null or game.banked: return
 	game.banked = true
-	earned = game.skill_points()
+	earned = Progress.reward(game)
 	opened = Progress.finish(game)
 
 func _notification(what: int) -> void:
@@ -557,8 +559,8 @@ func _draw_sheet(id: String, plot, at: Vector2, w: float, foe: bool) -> void:
 	if not Data.is_fighter(id):
 		text(Data.king_name(c.king), Vector2(x, at.y + 41), kc.lerp(PAPER, 0.3))
 		return
-	var s := Data.sheet(id, lvl, plot, game.global_fx.map(func(e): return {"do": e.do, "when": e.when, "value": e.get("value", 0)}) if plot != null and not foe else [])
-	var count: String = str(s.count) if c.type == "troop" else "-"
+	var s := Data.sheet(id, lvl, plot, game.global_fx.filter(func(e): return e.when in ["battle_start", "hit"] and Effects.fits(e, id)).map(func(e): return {"do": e.do, "when": e.when, "value": e.get("value", 0)}) if plot != null and not foe else [])
+	var count: String = str(game.troop_n(plot) if plot != null and not foe else s.count) if c.type == "troop" else "-"
 	if c.type == "base" and plot != null and not foe:
 		count = str(game.population())
 		s.hp = "%d" % game.castle_health()
@@ -681,7 +683,7 @@ func _draw_title() -> void:
 	button(START, "이 왕으로 시작", new_run.bind(ids[pick_king]))
 	text("ESC 메뉴", Vector2(560, 6), MUTED)
 	text("%d / %d" % [pick_king + 1, ids.size()], Vector2(500, 6), MUTED)
-	button(TREE, "스킬트리" + (" (%d점)" % Progress.points if Progress.points > 0 else ""), func(): phase = "tree", true, Color("35583a"))
+	button(TREE, "스킬트리", func(): phase = "tree", true, Color("35583a"))
 	text("강함: %s   약함: %s" % [_names(k.get("beats", {}).keys()), _names(Data.beaten_by(ids[pick_king]))], Vector2(0, 248), col.lerp(PAPER, 0.5), 640, HORIZONTAL_ALIGNMENT_CENTER)
 	button(Rect2(484, 272, 22, 24), "<", Progress.set_trial.bind(Progress.trial - 1), Progress.trial > 0, Color("2c2440"))
 	button(Rect2(594, 272, 22, 24), ">", Progress.set_trial.bind(Progress.trial + 1), Progress.trial < Progress.max_trial(), Color("2c2440"))
@@ -689,85 +691,105 @@ func _draw_title() -> void:
 	if Rect2(484, 272, 132, 24).has_point(mouse):
 		var rows := [["고난 %d단계" % Progress.trial, GOLD]]
 		for i in range(mini(1, Progress.trial), Progress.trial + 1): rows.append([Data.TRIALS[i], PAPER])
+		rows.append(["완주 보상: 점수 %d%s" % [Progress.REWARD[Progress.trial], ", 특수 점수 %d" % Progress.SPECIAL[Progress.trial] if Progress.SPECIAL[Progress.trial] > 0 else ""], GOLD])
 		rows.append(["지금 가장 높은 단계를 깨면 다음 단계가 열려요" if Progress.max_trial() < Data.TRIALS.size() - 1 else "모든 단계가 열려 있어요", MUTED])
 		tip = {"at": Vector2(420, 266), "above": true, "lines": rows}
 
 func _names(list: Array) -> String:
 	return ", ".join(list.map(func(k): return Data.KINGS[k].name))
 
+const NODE := {"small": 14, "big": 22, "high": 26, "key": 30}
+
 func skill_rect(id: String) -> Rect2:
 	var at: Array = Data.SKILLS[id].at
-	return Rect2(at[0] - 13, at[1] - 13, 26, 26)
+	var n: int = NODE[Data.SKILLS[id].size]
+	return Rect2(at[0] - n / 2, at[1] - n / 2, n, n)
 
-func _buy_skill(id: String) -> void:
-	if Progress.buy(id):
-		sfx.play("level")
-		return
-	if Progress.owned.has(id): _say("이미 배운 스킬이에요")
-	elif not Progress.reachable(id): _say("이어진 아래 스킬을 먼저 배우세요")
-	else: _say("스킬 점수가 모자라요")
+func way_color(id: String) -> Color:
+	return Data.WAYS[Data.SKILLS[id].way][1] if Data.SKILLS[id].has("way") else GOLD
+
+## 배우지 않은 스킬은 배우고, 배운 스킬은 되돌린다
+func _click_skill(id: String) -> void:
+	if Progress.owned.has(id):
+		if Progress.refund(id):
+			sfx.play("click")
+			_say("%s 되돌림" % Data.SKILLS[id].name)
+		else: _say("뒤에 이어진 스킬을 먼저 되돌리세요")
+	elif Progress.buy(id): sfx.play("level")
+	else: _say(Progress.why_not(id))
+
+static func comma(n: int) -> String:
+	return "%d,%03d" % [n / 1000, n % 1000] if n >= 1000 else str(n)
 
 func _draw_tree() -> void:
-	for i in 24: draw_rect(Rect2(0, i * 15, 640, 15), Color("0e1420").lerp(Color("1d3a34"), i / 23.0))
-	for i in 40:
-		var s := Vector2(fposmod(i * 137.7, 640), fposmod(i * 61.3, 250)).floor()
-		draw_rect(Rect2(s, Vector2(1, 1)), Color(PAPER, 0.25 + 0.25 * sin(clock * 1.5 + i)))
-	# 언덕과 나무줄기
-	Fx.disc(self, Vector2(320, 372), 250, 46, Color("16261f"))
-	Fx.disc(self, Vector2(320, 380), 200, 46, Color("22402c"))
-	for y in range(292, 340):
-		var w := 7 + int(pow((y - 292) / 11.0, 2))
-		draw_rect(Rect2(320 - w - 1, y, w * 2 + 2, 1), INK)
-		draw_rect(Rect2(320 - w, y, w * 2, 1), Color("5e3a30"))
-		draw_rect(Rect2(320 - w, y, w, 1), Color("7d4e38"))
+	for i in 24: draw_rect(Rect2(0, i * 15, 640, 15), Color("0d0b18").lerp(Color("1a1630"), i / 23.0))
+	for i in 90:
+		var s := Vector2(fposmod(i * 137.7, 640), fposmod(i * 61.3, 360)).floor()
+		draw_rect(Rect2(s, Vector2(1, 1)), Color(PAPER, 0.18 + 0.2 * sin(clock * 1.5 + i)))
+	var c := Vector2(320, 186)
+	for w in Data.WAYS:  # 방향마다 색이 도는 바탕
+		var mid := skill_rect(w + "_h").get_center()
+		Fx.disc(self, mid.lerp(c, 0.12), 92, 44, Color(Data.WAYS[w][1], 0.07))
+		Fx.disc(self, mid, 58, 28, Color(Data.WAYS[w][1], 0.07))
 	for id in Data.SKILLS:
-		for p in Progress.parents(id):
+		for p in Data.SKILLS[id].get("links", []):
 			var a := skill_rect(p).get_center()
 			var b := skill_rect(id).get_center()
 			var on: bool = Progress.owned.has(id) and Progress.owned.has(p)
-			var n := int(a.distance_to(b) / 2)
-			for pass_no in 2:
-				for k in n + 1:
-					var t := float(k) / n
-					var q := (a.lerp(b, t) + Vector2(0, -6 * sin(PI * t))).floor()
-					var w := 5 - int(t * 2)
-					if pass_no == 0: draw_rect(Rect2(q - Vector2(w, w) / 2 - Vector2(1, 1), Vector2(w + 2, w + 2)), INK)
-					else: draw_rect(Rect2(q - Vector2(w, w) / 2, Vector2(w, w)), Color("9c6440") if on else Color("463540"))
-			if on:  # 배운 가지에는 잎이 돋는다
-				for k in 5:
-					var q := (a.lerp(b, 0.25 + k * 0.13) + Vector2(sin(k * 9.1 + a.x) * 9, -7 + cos(k * 5.3 + b.y) * 7 + sin(clock * 1.3 + k + a.x))).floor()
-					draw_rect(Rect2(q, Vector2(4, 3)), Color("357a48"))
-					draw_rect(Rect2(q, Vector2(3, 2)), Color("6cbf52"))
+			var open: bool = Progress.owned.has(id) or Progress.owned.has(p)
+			var col := way_color(id)
+			draw_line(a, b, INK, 5)
+			draw_line(a, b, col if on else (col.darkened(0.5) if open else Color("3a3550")), 3 if on else 1)
 	for id in Data.SKILLS:
 		var s: Dictionary = Data.SKILLS[id]
 		var r := skill_rect(id)
 		var has: bool = Progress.owned.has(id)
 		var can := Progress.can_buy(id)
-		var over := r.has_point(mouse) and not menu
-		var glow := GOLD if int(clock * 2) % 2 == 0 else GOLD.darkened(0.3)
-		panel(r, Color("4a3a1c") if has else Color("1b1828"), PAPER if over else (GOLD if has else (glow if can else PANEL2)))
-		icon(s.icon, r.get_center())
-		if not has and not can: draw_rect(r.grow(-2), Color(0.07, 0.06, 0.1, 0.62))
-		if not has: text_edge(str(int(s.cost)), Vector2(r.end.x - 7, r.end.y - 8), GOLD if can else MUTED)
-		hits.append({"rect": r, "call": _buy_skill.bind(id)})
+		var hit := r.grow(2) if s.size == "small" else r
+		var over := hit.has_point(mouse) and not menu
+		var col := way_color(id)
+		var edge := PAPER if over else (col if has else (col if can and int(clock * 2) % 2 == 0 else col.darkened(0.55)))
+		var fill := col.darkened(0.55) if has else Color("171424")
+		if s.size == "key":  # 핵심 스킬은 마름모 테두리를 겹친다
+			for k in 2: _diamond(r.get_center(), 21 - k * 2, INK if k == 0 else edge)
+		panel(r, fill, edge)
+		if s.size == "high": draw_rect(r.grow(1), Color(edge, 0.6), false, 1)
+		if s.has("icon"): icon(s.icon, r.get_center())
+		else: draw_rect(Rect2(r.get_center() - Vector2(2, 2), Vector2(4, 4)), col if has else col.darkened(0.45))
+		if not has and not can and s.has("icon"): draw_rect(r.grow(-2), Color(0.07, 0.06, 0.1, 0.55))
+		hits.append({"rect": hit, "call": _click_skill.bind(id)})
 		if over:
-			var rows := [[s.name, GOLD]]
-			for d in Effects.describe_all(s.effects): rows.append([d.replace("모든 칸 ", "모든 병사 "), PAPER])
-			if has: rows.append(["배웠어요", GOOD])
-			elif Progress.reachable(id): rows.append(["점수 %d점이 필요해요" % int(s.cost), GOOD if can else BAD])
-			else: rows.append(["이어진 아래 스킬을 먼저 배우세요", BAD])
-			tip = {"at": Vector2(r.end.x + 6 if r.position.x < 330 else r.position.x - 206, r.position.y - 10), "lines": rows}
-	text_big("스킬트리", Vector2(320, 24), 2, PAPER)
-	text_edge("남은 점수 %d점" % Progress.points, Vector2(8, 8), GOLD)
-	text("침략해 온 왕을 물리치면 1점, 20년을 버티면 2점과 고난 단계만큼 더 받아요", Vector2(0, 340), PAPER, 640, HORIZONTAL_ALIGNMENT_CENTER)
-	button(Rect2(520, 4, 112, 22), "돌아가기", func(): phase = "title", true, Color("2c2440"))
-	button(Rect2(520, 30, 112, 22), "다시 찍기", func():
+			var rows := [[s.name + {"small": "", "big": "", "high": "  (고급 스킬)", "key": "  (핵심 스킬)"}[s.size], col]]
+			for e in s.effects: rows.append([Effects.describe(e).replace("모든 칸 ", "모든 병사 ").replace("전투 시작: ", "").replace(" (피해 2배)", ""), BAD if e.get("value", 0) < 0 else PAPER])
+			rows.append(["점수 %d%s" % [int(s.cost), ", 특수 점수 %d" % int(s.special) if s.has("special") else ""], GOLD])
+			if has: rows.append(["배웠어요. 다시 누르면 되돌려요" if Progress.can_refund(id) else "배웠어요. 뒤에 이어진 스킬을 먼저 되돌리세요", GOOD])
+			elif not can: rows.append([Progress.why_not(id), BAD])
+			tip = {"at": Vector2(r.end.x + 8 if r.position.x < 330 else r.position.x - 208, minf(r.position.y - 10, 220)), "lines": rows}
+	for w in Data.WAYS:
+		var k1 := skill_rect(w + "_k1").get_center()
+		var at := k1.lerp(skill_rect(w + "_k2").get_center(), 0.5)
+		var box := Rect2(at - Vector2(20, 9), Vector2(40, 18)).abs()
+		text_edge(Data.WAYS[w][0], box.position + Vector2(0, 3), Data.WAYS[w][1], box.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		if box.has_point(mouse) and not menu:
+			tip = {"at": Vector2(box.end.x + 8 if at.x < 330 else box.position.x - 208, minf(at.y - 10, 250)), "lines": [["%s 빌드" % Data.WAYS[w][0], Data.WAYS[w][1]], [Data.WAYS[w][2], PAPER]]}
+	text_big("스킬트리", Vector2(320, 14), 2, PAPER)
+	text_edge("점수 " + comma(Progress.points()), Vector2(8, 6), GOLD)
+	text_edge("특수 점수 " + comma(Progress.special()), Vector2(8, 22), Color("c79bff"))
+	text_edge("찍은 점수 %d/%d" % [Progress.spent(), Progress.BUILD_CAP], Vector2(8, 328), PAPER)
+	text_edge("핵심 스킬 %d/%d" % [Progress.keys(), Progress.KEY_CAP], Vector2(8, 343), PAPER)
+	text_edge("고난이 높을수록 점수를 더 받고", Vector2(432, 328), MUTED, 200, HORIZONTAL_ALIGNMENT_RIGHT)
+	text_edge("특수 점수는 고난 5부터 받아요", Vector2(432, 343), MUTED, 200, HORIZONTAL_ALIGNMENT_RIGHT)
+	button(TREE_BACK, "돌아가기", func(): phase = "title", true, Color("2c2440"))
+	button(TREE_RESET, "모두 되돌리기", func():
 		Progress.reset()
 		_say("찍은 점수를 모두 돌려받았어요"), not Progress.owned.is_empty(), Color("2c2440"))
 	if toast_t > 0:
 		var tw := text_w(toast) + 20
-		panel(Rect2(floorf(320 - tw / 2), 44, tw, 22))
-		text(toast, Vector2(floorf(320 - tw / 2), 49), GOLD, tw, HORIZONTAL_ALIGNMENT_CENTER)
+		panel(Rect2(floorf(320 - tw / 2), 176, tw, 22))
+		text(toast, Vector2(floorf(320 - tw / 2), 181), GOLD, tw, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _diamond(c: Vector2, n: float, color: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -n), c + Vector2(n, 0), c + Vector2(0, n), c + Vector2(-n, 0)]), color)
 
 func _draw_king_card(id: String, at: Vector2, depth: int) -> void:
 	var k: Dictionary = Data.KINGS[id]
@@ -838,7 +860,7 @@ func _draw_field() -> void:
 		pips(c + Vector2(-3 * p.lvl, 9), p.lvl, GOLD)
 		if battle == null and Data.is_fighter(p.id): _draw_edge(Data.theme_versus(Data.CARDS[p.id].king, game.enemy), c + Vector2(6 + 3 * p.lvl, 11))
 		if Data.CARDS[p.id].type == "troop" and battle == null:
-			text_edge(str(int(Data.stat(p.id, "count", p.lvl)) + p.count), c + Vector2(10, -2), PAPER)
+			text_edge(str(game.troop_n(p)), c + Vector2(10, -2), PAPER)
 
 ## 유리하면 초록 위 화살표, 불리하면 빨간 아래 화살표
 func _draw_edge(mult: float, at: Vector2) -> void:
@@ -862,7 +884,7 @@ func _draw_plot(i: int) -> void:
 		icon("flag", c - Vector2(0, 4))
 		return
 	var big: bool = Data.CARDS[p.id].stats.get("size", 5) >= 7
-	var n := mini(3 if big else 7, int(Data.stat(p.id, "count", p.lvl)) + p.count)
+	var n := mini(3 if big else 7, game.troop_n(p))
 	var spots := [[0, 5], [-12, 0], [12, 0], [0, -6], [-19, 5], [18, 5], [0, 11]]
 	if big: spots = [[0, 5], [-13, -1], [13, -1]]
 	var order := spots.slice(0, maxi(1, n))
@@ -1150,7 +1172,7 @@ func _draw_end() -> void:
 	text_big("왕국을 지켜 냈습니다" if win else "왕국이 무너졌습니다", Vector2(320, 50), 3, GOLD if win else BAD)
 	_draw_king_card(game.king, Vector2(320 - BIG.x / 2, 84).floor(), 0 if win else 1)
 	text_edge("%d년까지 버텼습니다" % game.year if not win else "%d년 동안 모든 왕을 물리쳤습니다" % game.year, Vector2(0, 270), PAPER, 640, HORIZONTAL_ALIGNMENT_CENTER)
-	text_edge("스킬 점수 +%d점" % earned + ("   고난 %d단계가 열렸습니다!" % Progress.top_trial if opened else ""), Vector2(0, 286), GOLD, 640, HORIZONTAL_ALIGNMENT_CENTER)
+	text_edge("스킬 점수 +%d점" % earned[0] + ("   특수 점수 +%d점" % earned[1] if earned[1] > 0 else "") + ("   고난 %d단계가 열렸습니다!" % Progress.top_trial if opened else ""), Vector2(0, 286), GOLD, 640, HORIZONTAL_ALIGNMENT_CENTER)
 	button(TREE_END, "스킬트리", func(): phase = "tree", true, Color("35583a"))
 	button(Rect2(140, 310, 110, 28), "다시 하기", new_run.bind(game.king))
 	button(Rect2(390, 310, 110, 28), "왕 고르기", func(): phase = "title", true, Color("2c2440"))

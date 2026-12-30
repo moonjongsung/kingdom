@@ -26,6 +26,9 @@ class U:
 	var shield := 0.0
 	var armor := 0.0
 	var crit := 0.0
+	var crit_mult := 2.0
+	var thorns := 0.0
+	var cd0 := 1.0        # 스킬을 받기 전의 공격 간격
 	var atk := 1.0
 	var cd := 1.0
 	var t := 0.0
@@ -79,6 +82,7 @@ var won := false
 var alive := [0, 0]
 var removed := 0
 var gold_found := 0
+var gold_held := 0     # 전투를 시작할 때 가진 골드
 var meteors := 0
 var meteor_t := 1.0
 var power := 1.0
@@ -132,6 +136,7 @@ func setup(game: Game) -> void:
 	castle_max = 320.0 + 45.0 * (year - 1)
 	castle_scale = 1.0 + game.castle_bonus
 	meteors = game.meteors
+	gold_held = game.gold
 	var once: Array[Effects.Ctx] = []
 	for i in game.plots.size():
 		var p = game.plots[i]
@@ -144,7 +149,7 @@ func setup(game: Game) -> void:
 		for j in game.neighbor_indices(i):
 			for e in Data.CARDS[game.plots[j].id].effects: _attach(fx, e, game.plots[j].lvl, "neighbors", once, here)
 		for e in game.global_fx:
-			if Effects.INFO[e.do].kind == "unit": _attach(fx, e, 1, "all", once, here)
+			if Effects.INFO[e.do].kind == "unit" and Effects.fits(e, p.id): _attach(fx, e, 1, "all", once, here)
 		if c.type in ["base", "tower"]:
 			var u := make(0, p.id, p.lvl, fx)
 			u.pos = here
@@ -156,7 +161,7 @@ func setup(game: Game) -> void:
 				castle = u
 				castle_pos = here
 		elif c.type == "troop":
-			var n := mini(int(Data.stat(p.id, "count", p.lvl)) + p.count, 60)
+			var n := mini(game.troop_n(p), 60)
 			for k in n:
 				var u := make(0, p.id, p.lvl, fx)
 				_boost(u, p)
@@ -171,6 +176,7 @@ func setup(game: Game) -> void:
 	if game.freeze_next > 0: once.append(_ctx({"do": "freeze_all", "value": game.freeze_next}, 1, castle, null, 0.0, castle_pos))
 	for c in once: Effects.fire(c)
 	for u in units: trigger(u, "battle_start", null, 0.0, u.pos)
+	for u in turrets: trigger(u, "battle_start", null, 0.0, u.pos)
 	castle_max *= castle_scale
 	castle_hp = castle_max
 
@@ -192,6 +198,7 @@ func _boost(u: U, p: Dictionary) -> void:
 	u.maxhp *= p.hp
 	u.hp = u.maxhp
 	u.cd /= p.haste
+	u.cd0 = u.cd
 
 func _enemy_army(game: Game) -> void:
 	var year := game.year
@@ -247,6 +254,7 @@ func make(side: int, id: String, lvl: int, fx: Dictionary) -> U:
 	u.maxhp = maxf(1.0, Data.stat(id, "hp", lvl))
 	u.hp = u.maxhp
 	u.cd = Data.stat(id, "cd", lvl)
+	u.cd0 = u.cd
 	u.reach = Data.stat(id, "range", lvl)
 	u.speed = Data.stat(id, "speed", lvl) * rng.randf_range(0.92, 1.08)
 	u.radius = s.get("size", 5)
@@ -302,6 +310,10 @@ func rebirth(u: U, ratio: float) -> void:
 	n.hp = u.maxhp * ratio
 	n.atk = u.atk
 	n.cd = u.cd
+	n.cd0 = u.cd0
+	n.armor = u.armor
+	n.crit_mult = u.crit_mult
+	n.thorns = u.thorns
 	n.reborn = true
 	n.pos = u.pos
 	if _add(n): events.append({"t": "rebirth", "pos": u.pos})
@@ -535,7 +547,7 @@ func _shots_step(dt: float, fatigue: float) -> void:
 func strike(from: U, target: U, at: Vector2, dmg: float) -> void:
 	var crit := target != null and from.crit > 0 and rng.randf() < from.crit
 	if crit:
-		dmg *= 2.0
+		dmg *= from.crit_mult
 		events.append({"t": "crit", "pos": target.pos})
 	if target != null and from.giant > 0 and target.radius >= Data.GIANT_SIZE: dmg += target.maxhp * from.giant * (0.25 if target.boss else 1.0)
 	if target != null: damage(from, target, dmg, crit)
@@ -561,6 +573,10 @@ func damage(from: U, o: U, dmg: float, big: bool = false) -> void:
 		left -= used
 	o.hp -= left
 	o.flash = 0.09
+	# 가시: 붙어서 때린 적에게 되돌려 준다
+	if o.thorns > 0 and from.shot == "" and not from.fixed and not from.dead and from != o:
+		from.hp -= dmg * o.thorns
+		if from.hp <= 0: _die(from, o)
 	events.append({"t": "hit", "pos": o.pos, "dmg": dmg, "side": o.side, "big": big or from.fixed or from.boss})
 	if o.hp <= 0: _die(o, from)
 

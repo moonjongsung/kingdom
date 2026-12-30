@@ -41,9 +41,14 @@ func _init() -> void:
 	for id in Data.DECREES: _effects("칙령 " + id, Data.DECREES[id].effects, true)
 	for id in Data.SKILLS:
 		_effects("스킬 " + id, Data.SKILLS[id].effects, true)
-		for p in Progress.parents(id):
-			if not Data.SKILLS.has(p): _fail("스킬 %s: 부모 %s 가 없습니다" % [id, p])
-		if not Art.has_icon(Data.SKILLS[id].icon): _fail("스킬 %s: 그림이 없습니다" % id)
+		var s: Dictionary = Data.SKILLS[id]
+		for p in s.get("links", []):
+			if not Data.SKILLS.has(p): _fail("스킬 %s: 이어진 스킬 %s 가 없습니다" % [id, p])
+		if id != "root" and s.get("links", []).is_empty(): _fail("스킬 %s: 이어진 스킬이 없습니다" % id)
+		if s.size != "small" and not Art.has_icon(s.get("icon", "")): _fail("스킬 %s: 그림이 없습니다" % id)
+		if (s.size in ["high", "key"]) != s.has("special"): _fail("스킬 %s: 고급과 핵심 스킬에만 special이 필요합니다" % id)
+		if s.size == "key" and not s.effects.any(func(e): return e.value < 0): _fail("스킬 %s: 핵심 스킬에는 손해도 있어야 합니다" % id)
+	if not Progress._joined(Data.SKILLS.keys()): _fail("스킬트리가 모두 이어져 있지 않습니다")
 	for k in Data.KINGS:
 		if Data.KINGS[k].get("beats", {}).size() != Data.beaten_by(k).size(): _fail("왕 %s: 강한 상대와 약한 상대의 수가 다릅니다" % k)
 	for id in Data.CARDS:

@@ -99,6 +99,10 @@ stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 
 | castle_hp | 성 체력 {v} |
 | freeze_all | 모든 적을 {n} 동안 얼림 |
 | slow_all | 모든 적을 {n} 동안 느리게 |
+| crit_power | 치명타 피해 {v} |
+| thorns | 맞은 근접 피해의 {n}를 되돌려 줌 |
+| gold_might | 가진 골드 10마다 공격력 {v} |
+| troop_count | 모든 칸의 병사 수 {v} |
 | strike | 무작위 적에게 벼락 (성 공격력의 {n}) |
 | knock_all | 파도가 모든 적을 {n}만큼 밀어냄 |
 
@@ -113,7 +117,7 @@ stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 
 
 이벤트 선택지는 이득만 있는 것 2개가 기본이에요. 위험한 선택지에는 `"risk": "small"`이나 `"big"`과 함께 `"bad": "손해 설명", "good": "이득 설명"`을 적어요. 이벤트가 열릴 때 30% 확률로 작은 위험, 8% 확률로 큰 위험이 하나 더 붙고, 그 이벤트에 맞는 것이 없으면 `events/risks.json`에서 골라요. 확률은 `scripts/data.gd`의 `SMALL_RISK`, `BIG_RISK`예요. 빠뜨린 것이 있으면 `check_cards.bat`이 알려 줘요.
 
-왕 파일의 `"beats": {"fire": "물은 불을 끕니다", "dragon": "..."}`는 그 왕이 강한 상대 두 명과 그 이유예요. 스킬트리는 `events/skills.json`에 같은 효과 형식으로 적고, `parent`가 이어진 아래 스킬, `at`이 화면 위치예요.
+왕 파일의 `"beats": {"fire": "물은 불을 끕니다", "dragon": "..."}`는 그 왕이 강한 상대 두 명과 그 이유예요. 스킬트리는 `events/skills.json`에 같은 효과 형식으로 적어요. `links`가 이어진 스킬, `at`이 화면 위치, `size`가 크기(small, big, high 고급, key 핵심), `cost`와 `special`이 드는 점수예요. 효과에 `"only": "shoot"`을 붙이면 그 병종에게만 들어요. `"!shoot"`은 사격이 아닌 병사, `"troop"`은 병사, `"tower"`는 탑과 성이에요.
 
 ## 4. 그림
 

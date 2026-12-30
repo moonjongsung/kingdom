@@ -83,3 +83,17 @@ static func manage(g: Game, smart: bool) -> void:
 		if not m.is_empty(): g.play(m[0], m[1])
 		elif g.hand.size() > Data.HAND_LIMIT: g.discard(worst_card(g))
 		else: return
+
+## 정해 둔 빌드. "hunt:k1+iron:k2"처럼 방향과 핵심 스킬을 고른다. 핵심 대신 n을 쓰면 특수 점수가 드는 것을 뺀다
+static func build(name: String) -> Array:
+	var out := []
+	for part in name.split("+"):
+		if part == "" or part == "0": continue
+		var way := part.get_slice(":", 0)
+		var key := part.get_slice(":", 1)
+		for id in Data.SKILLS:
+			var s: Dictionary = Data.SKILLS[id]
+			if out.has(id) or not (id == "root" or s.get("way", "") == way): continue
+			if s.size == "key" and id != way + "_" + key or s.size == "high" and key == "n": continue
+			out.append(id)
+	return out

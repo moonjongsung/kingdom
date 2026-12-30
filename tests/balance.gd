@@ -1,18 +1,13 @@
 extends SceneTree
 ## 자동 플레이로 규칙과 난이도를 확인한다. 왕별로 나눠 동시에 돌리면 빠르다.
-## godot --headless --path . --script res://tests/balance.gd -- <왕> <smart|random> <판 수> <제한 시간(초)> [고난 단계] [스킬 점수] [시작 번호]
+## godot --headless --path . --script res://tests/balance.gd -- <왕> <smart|random> <판 수> <제한 시간(초)> [고난 단계] [빌드 0 또는 hunt:k1] [시작 번호]
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var k: String = a[0]
 	var smart: bool = a[1] == "smart"
 	var trial := int(a[4]) if a.size() > 4 else 0
-	var skills: Array = []
-	var left := int(a[5]) if a.size() > 5 else 0
-	for id in Data.SKILLS:  # 점수만큼 앞에서부터 찍는다
-		if Data.SKILLS[id].cost <= left:
-			skills.append(id)
-			left -= int(Data.SKILLS[id].cost)
+	var skills := Bot.build(a[5]) if a.size() > 5 else []
 	var from := int(a[6]) if a.size() > 6 else 0  # 시작 번호
 	var limit := float(a[3])
 	var clock := Time.get_ticks_msec()

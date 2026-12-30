@@ -61,14 +61,14 @@ func _init() -> void:
 	_check(line[3].hp == 999, "줄 밖의 적은 맞지 않는다")
 	# 스킬: 병사의 능력치와 왕국에 실제로 들어간다
 	var plain := _run(0, [])
-	var strong := _run(0, ["root", "might1", "crit1", "vigor1", "guard1", "gold1", "life1"])
+	var strong := _run(0, ["root", "war_s1", "hunt_s1", "iron_s1", "iron_s2", "throne_s2", "mid_life"])
 	var p := _soldier(plain)
 	var s := _soldier(strong)
-	_check(is_equal_approx(s.atk / p.atk, 1.05), "날 선 칼 공격력")
-	_check(is_equal_approx(s.maxhp / p.maxhp, 1.06), "튼튼한 몸 체력")
-	_check(is_equal_approx(s.armor - p.armor, 5.0), "두꺼운 가죽 방어력")
-	_check(is_equal_approx(s.crit - p.crit, 0.04), "급소 찌르기 치명타")
-	_check(strong.gold - plain.gold == 6 and strong.lives == 4, "골드와 목숨 스킬")
+	_check(is_equal_approx(s.atk / p.atk, 1.04), "날 선 칼 공격력")
+	_check(is_equal_approx(s.maxhp / p.maxhp, 1.05), "튼튼한 몸 체력")
+	_check(is_equal_approx(s.armor - p.armor, 4.0), "두꺼운 가죽 방어력")
+	_check(is_equal_approx(s.crit - p.crit, 0.03), "급소 찌르기 치명타")
+	_check(strong.gold - plain.gold == 4 and strong.lives == 4, "골드와 목숨 스킬")
 	_check(strong.castle_health() > plain.castle_health(), "성 체력 스킬")
 	# 고난 단계
 	var last := 0.0
@@ -111,22 +111,52 @@ func _init() -> void:
 	# 점수와 저장
 	Progress.path = "user://test_progress.json"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	Progress.gift = 0
 	Progress.restore()
 	_check(not Progress.buy("root"), "점수가 없으면 배울 수 없다")
 	plain.kings_beaten = 3
 	plain.victory = true
 	Progress.finish(plain)
-	_check(Progress.points == 5 and Progress.top_trial == 1, "완주하면 5점과 다음 단계")
-	_check(not Progress.buy("crit1") and Progress.buy("root") and Progress.buy("might1") and Progress.buy("crit1"), "아래 가지부터 배운다")
+	_check(Progress.points() == 2 and Progress.special() == 0 and Progress.top_trial == 1, "완주하면 2점과 다음 단계")
+	_check(not Progress.buy("war_s2") and Progress.buy("root") and Progress.buy("war_s1") and not Progress.buy("war_s2"), "이어진 것부터, 점수만큼 배운다")
 	Progress.restore()
-	_check(Progress.points == 2 and Progress.owned == ["root", "might1", "crit1"] and Progress.top_trial == 1, "껐다 켜도 남는다")
+	_check(Progress.points() == 0 and Progress.owned == ["root", "war_s1"] and Progress.top_trial == 1, "껐다 켜도 남는다")
+	_check(not Progress.refund("root") and Progress.refund("war_s1") and Progress.points() == 1, "끝에 있는 것만 되돌린다")
 	Progress.reset()
-	_check(Progress.points == 5 and Progress.owned.is_empty(), "다시 찍기")
+	_check(Progress.points() == 2 and Progress.owned.is_empty(), "모두 되돌리기")
+	# 고난별 보상과 특수 점수
+	plain.trial = 8
+	_check(Progress.reward(plain) == [20, 3], "고난 8 완주는 20점과 특수 3점")
+	plain.victory = false
+	plain.kings_beaten = 2
+	_check(Progress.reward(plain) == [7, 0], "완주하지 못하면 특수 점수가 없다")
+	plain.trial = 0
+	_check(Progress.reward(plain) == [1, 0], "고난 0에서 왕 둘은 1점")
+	for t in 8: _check(Progress.REWARD[t] < Progress.REWARD[t + 1] and Progress.SPECIAL[t] <= Progress.SPECIAL[t + 1], "고난 %d보다 %d이 더 많이 준다" % [t, t + 1])
+	Progress.earned = 1000
+	for id in Bot.build("hunt:k1"): if id != "hunt_h" and id != "hunt_k1": Progress.buy(id)
+	_check(not Progress.buy("hunt_h") and Progress.why_not("hunt_h").contains("특수"), "고급 스킬은 특수 점수가 필요하다")
+	Progress.earned_special = 1000
+	_check(Progress.buy("hunt_h") and Progress.buy("hunt_k1") and Progress.buy("hunt_k2") and Progress.special() == 988, "핵심 스킬 두 개")
+	for id in Bot.build("war:k1"): Progress.buy(id)
+	_check(Progress.keys() == 2 and not Progress.owned.has("war_k1"), "핵심 스킬은 두 개까지")
+	for id in Data.SKILLS: Progress.buy(id)
+	_check(Progress.spent() <= Progress.BUILD_CAP and Progress.spent() > Progress.BUILD_CAP - 5, "한 번에 60점까지")
+	Progress.gift = 10000
+	_check(Progress.points() == 11000 - Progress.spent(), "테스트 점수 1만")
+	# 옛 저장 파일은 찍은 점수를 돌려준다
+	var old := FileAccess.open(Progress.path, FileAccess.WRITE)
+	old.store_string('{"owned":["root","gold1","income1","draw1"],"points":3,"top_trial":1,"trial":1}')
+	old.close()
+	Progress.gift = 0
+	Progress.restore()
+	_check(Progress.points() == 8 and Progress.owned.is_empty() and Progress.top_trial == 1, "옛 저장 파일 옮기기")
+	_skill_fights()
 	var f := FileAccess.open(Progress.path, FileAccess.WRITE)
 	f.store_string("{깨진 파일")
 	f.close()
 	Progress.restore()
-	_check(Progress.points == 0 and FileAccess.file_exists(Progress.path + ".broken"), "깨진 저장 파일은 따로 남긴다")
+	_check(Progress.points() == 0 and FileAccess.file_exists(Progress.path + ".broken"), "깨진 저장 파일은 따로 남긴다")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path + ".broken"))
 	Progress.path = ""
 	print("RULES 검사 %d개, 실패 %d개" % [count, fails])
@@ -185,3 +215,26 @@ func _run(trial: int, skills: Array) -> Game:
 
 func _soldier(g: Game) -> Battle.U:
 	return g.make_battle().sides[0][0]
+
+## 스킬이 정한 대상에게만 듣는지, 새 효과가 도는지
+func _skill_fights() -> void:
+	var all := {"when": "battle_start", "do": "might", "to": "all", "value": 1.0}
+	for q in [["shoot", "archer", true], ["shoot", "swordsman", false], ["!shoot", "swordsman", true], ["!shoot", "ballista", false], ["tower", "ballista", true], ["troop", "ballista", false], [["foot", "rider"], "wolf", true]]:
+		var e := all.duplicate()
+		e.only = q[0]
+		_check(Effects.fits(e, q[1]) == q[2], "%s 대상에 %s" % [q[0], q[1]])
+	var g := _run(0, ["throne_s3", "legion_k2", "war_s1"])
+	for i in g.plots.size(): g.plots[i] = null
+	for q in [[6, "castle_steel"], [7, "swordsman"]]: g.plots[q[0]] = {"id": q[1], "lvl": 1, "atk": 1.0, "hp": 1.0, "haste": 1.0, "armor": 0.0, "count": 0, "count_f": 0.0, "fx": [], "marks": []}
+	var b := g.make_battle()
+	_check(b.alive[0] == 2 and g.troop_n(g.plots[7]) == 2, "거인의 시대는 병사 수 절반")
+	_check(is_equal_approx(b.sides[0][0].atk, 9 * 1.9 * 1.04), "병사 공격력 스킬")
+	_check(is_equal_approx(b.castle.atk, Data.stat("castle_steel", "atk", 1) * 1.08 * 1.04), "탑과 성 공격력 스킬")
+	var x := Battle.new()
+	var hitter := x.make(1, "swordsman", 1, {})
+	var spiky := x.make(0, "swordsman", 1, {})
+	spiky.thorns = 0.5
+	spiky.armor = 0
+	var before := hitter.hp
+	x.damage(hitter, spiky, 10.0)
+	_check(is_equal_approx(before - hitter.hp, 5.0), "가시는 절반을 되돌려 준다")

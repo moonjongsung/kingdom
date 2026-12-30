@@ -41,6 +41,7 @@ const INFO := {
 	"draw": {"kind": "kingdom", "text": "내 왕의 카드 {n}장", "fmt": "num"},
 	"pick": {"kind": "kingdom", "text": "{kinds} {n}장 중 하나를 고릅니다", "fmt": "num"},
 	"unlock": {"kind": "kingdom", "text": "잠긴 땅 {n}칸을 엽니다", "fmt": "num"},
+	"troop_count": {"kind": "kingdom", "text": "모든 칸의 병사 수 {v}", "fmt": "pct"},
 	"meteor": {"kind": "kingdom", "text": "다음 전투에 운석 {n}개가 떨어집니다", "fmt": "num"},
 	"freeze_next": {"kind": "kingdom", "text": "다음 전투에서 적이 {n}초 동안 얼어붙습니다", "fmt": "num"},
 	"harvest": {"kind": "kingdom", "text": "건물의 매년 효과가 바로 한 번 더 일어납니다", "fmt": "none"},
@@ -71,6 +72,9 @@ const INFO := {
 	"vigor": {"kind": "unit", "text": "체력 {v}", "fmt": "pct"},
 	"swift": {"kind": "unit", "text": "공격 속도 {v}", "fmt": "pct"},
 	"guard": {"kind": "unit", "text": "방어력 {v}", "fmt": "num"},
+	"crit_power": {"kind": "unit", "text": "치명타 피해 {v}", "fmt": "pct"},
+	"thorns": {"kind": "unit", "text": "맞은 근접 피해의 {n}를 되돌려 줌", "fmt": "pct"},
+	"gold_might": {"kind": "unit", "text": "가진 골드 10마다 공격력 {v} (최대 +75%)", "fmt": "pct"},
 	"shield": {"kind": "unit", "text": "체력의 {n}만큼 보호막", "fmt": "pct"},
 	"heal_self": {"kind": "unit", "text": "체력 {n} 회복", "fmt": "pct"},
 	"heal_all": {"kind": "unit", "text": "모든 아군의 체력 {n} 회복", "fmt": "pct"},
@@ -96,6 +100,23 @@ const TO := {
 	"target": "이 칸의 ", "neighbors": "옆 칸 ", "all": "모든 칸 ", "random": "무작위 {targets}칸 ", "self": "",
 }
 
+## "only"에 적은 대상에게만 듣는다: 병종 이름, troop 병사, tower 탑과 성, 앞에 !를 붙이면 그 병종이 아닌 병사
+const ONLY := {"shoot": "사격", "foot": "보병", "rider": "돌격", "mage": "마법", "heavy": "중장"}
+
+static func fits(e: Dictionary, id: String) -> bool:
+	if not e.has("only"): return true
+	var troop: bool = Data.CARDS[id].type == "troop"
+	for o: String in (e.only if e.only is Array else [e.only]):
+		if o == "troop" and troop or o == "tower" and not troop: return true
+		if troop and (Data.class_of(id) == o or (o.begins_with("!") and Data.class_of(id) != o.substr(1))): return true
+	return false
+
+static func _only_text(e: Dictionary) -> String:
+	if e.only is Array: return "과 ".join(e.only.map(func(o): return ONLY[o])) + " 병사 "
+	if e.only == "troop": return "모든 병사 "
+	if e.only == "tower": return "탑과 성 "
+	return ONLY[e.only.substr(1)] + "이 아닌 병사 " if e.only.begins_with("!") else ONLY[e.only] + " 병사 "
+
 static func value_of(e: Dictionary, lvl: int) -> float:
 	var v = e.get("value", 0)
 	return float(v[clampi(lvl - 1, 0, v.size() - 1)]) if v is Array else float(v)
@@ -113,6 +134,7 @@ static func describe(e: Dictionary, lvl: int = 1) -> String:
 	var signed := ("-" if v < 0 else "+") + n
 	var to: String = TO.get(e.get("to", "self"), "")
 	if info.kind == "battle" or e.do in ["heal_all"]: to = ""
+	if e.has("only"): to = _only_text(e)
 	if e.do == "destroy" or e.do == "copy": to = "이 칸을 " if e.do == "destroy" else "이 칸의 "
 	var out: String = WHEN.get(e.get("when", "play"), "") + to + info.text
 	out = out.replace("{v}", signed).replace("{n}", n).replace("{every}", str(e.get("every", 1)).trim_suffix(".0")).replace("{targets}", str(int(e.get("targets", 1))))
@@ -281,7 +303,12 @@ static func do_might(c: Ctx) -> void: c.unit.atk *= 1.0 + c.v
 static func do_vigor(c: Ctx) -> void:
 	c.unit.maxhp *= 1.0 + c.v
 	c.unit.hp = c.unit.maxhp
-static func do_swift(c: Ctx) -> void: c.unit.cd /= 1.0 + c.v
+## 처치할 때마다 쌓이는 속도는 처음의 세 배까지
+static func do_swift(c: Ctx) -> void: c.unit.cd = maxf(c.unit.cd / (1.0 + c.v), c.unit.cd0 / 3.0)
+static func do_crit_power(c: Ctx) -> void: c.unit.crit_mult += c.v
+static func do_thorns(c: Ctx) -> void: c.unit.thorns += c.v
+static func do_gold_might(c: Ctx) -> void: c.unit.atk *= 1.0 + minf(0.75, c.battle.gold_held / 10 * c.v)
+static func do_troop_count(c: Ctx) -> void: c.game.count_mult += c.v
 static func do_guard(c: Ctx) -> void: c.unit.armor += c.v
 static func do_shield(c: Ctx) -> void: c.unit.shield += c.unit.maxhp * c.v
 static func do_heal_self(c: Ctx) -> void: c.battle.heal(c.unit, c.v)

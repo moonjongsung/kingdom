@@ -43,6 +43,15 @@ const FAR := 40.0        # 사거리가 이보다 길면 원거리
 const TRIALS := ["보통 난이도", "모든 적 +12%", "모든 적 +12%, 상점이 25% 비싸짐", "모든 적 +12%, 대비 부대가 3년부터 매년 옴", "모든 적 +12%, 적이 첫해부터 왕의 힘을 씀",
 	"모든 적 +12%, 목숨 2개로 시작", "모든 적 +15%, 승리 골드 -1", "모든 적 +15%, 침공하는 왕이 두 배로 튼튼함", "모든 적 +20%, 적 병사가 3년 일찍 진화"]
 
+## 스킬트리의 여섯 방향: 이름, 색, 설명
+const WAYS := {
+	"hunt": ["사냥", Color("6fd08a"), "사격 병사와 치명타로 멀리서 끝냅니다. 강철의 왕, 황금의 왕, 태엽의 왕과 잘 맞아요."],
+	"war": ["정복", Color("ff7a6a"), "공격력과 공격 속도로 먼저 쓰러뜨립니다. 핏빛 백작, 불꽃의 왕과 잘 맞아요."],
+	"legion": ["군단", Color("ffb45a"), "병사 수로 밀어붙이거나, 적은 수의 거인을 키웁니다. 망자의 여왕, 사막의 왕과 잘 맞아요."],
+	"iron": ["불굴", Color("7fb2ff"), "체력, 방어력, 보호막으로 버팁니다. 강철의 왕, 심해의 왕, 숲의 왕과 잘 맞아요."],
+	"throne": ["왕실", Color("ffe07a"), "탑과 성, 골드로 이깁니다. 황금의 왕, 사막의 왕과 잘 맞아요."],
+	"arcane": ["마력", Color("c79bff"), "마법 병사와 독, 얼음을 씁니다. 용의 여제, 서리의 왕, 폭풍의 왕과 잘 맞아요."],
+}
 static var KINGS := {}   # 고를 수 있는 왕, 파일 이름 순서
 static var CARDS := {}   # id -> 카드
 static var POOLS := {}   # 왕 id -> 카드 id 목록 (성 제외)
@@ -162,13 +171,12 @@ static func sheet(id: String, lvl: int, plot = null, extra: Array = []) -> Dicti
 	if plot != null: crit += Effects.crit_of(plot.fx, 1)
 	var troop: bool = CARDS[id].type == "troop"
 	var armor := stat(id, "armor", lvl) + (float(plot.get("armor", 0)) if plot != null else 0.0)
-	if troop:
-		for e in extra:
-			match e.do:
-				"might": a *= 1.0 + e.value
-				"vigor": h *= 1.0 + e.value
-				"swift": haste *= 1.0 + e.value
-				"guard": armor += e.value
+	for e in extra:
+		match e.do:
+			"might": a *= 1.0 + e.value
+			"vigor": h *= 1.0 + e.value
+			"swift": haste *= 1.0 + e.value
+			"guard": armor += e.value
 	return {
 		"count": int(stat(id, "count", lvl)) + (int(plot.count) if plot != null else 0) if troop else 0,
 		"hp": str(roundi(stat(id, "hp", lvl) * h)) if troop else "-",

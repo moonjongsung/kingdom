@@ -19,6 +19,7 @@ var income := 0
 var luck := 0.0
 var discount := 0.0
 var extra_options := 0
+var count_mult := 1.0     # 스킬로 늘거나 준 병사 수
 var open: Array[bool] = []
 var plots: Array = []
 var hand: Array[String] = []
@@ -173,7 +174,7 @@ func main_class() -> String:
 	for p in plots:
 		if p == null or Data.CARDS[p.id].type != "troop": continue
 		var c := Data.class_of(p.id)
-		sum[c] = sum.get(c, 0.0) + (Data.stat(p.id, "count", p.lvl) + p.count) * Battle.unit_worth(p.id, p.lvl) * sqrt(p.hp * p.atk * p.haste)
+		sum[c] = sum.get(c, 0.0) + troop_n(p) * Battle.unit_worth(p.id, p.lvl) * sqrt(p.hp * p.atk * p.haste)
 		if best == "" or sum[c] > sum[best]: best = c
 	return best
 
@@ -204,7 +205,7 @@ func my_worth() -> int:
 	for p in plots:
 		if p == null or not Data.is_fighter(p.id): continue
 		if Data.CARDS[p.id].type == "troop":
-			sum += (Data.stat(p.id, "count", p.lvl) + p.count) * Battle.unit_worth(p.id, p.lvl) * sqrt(p.hp * p.atk * p.haste)
+			sum += troop_n(p) * Battle.unit_worth(p.id, p.lvl) * sqrt(p.hp * p.atk * p.haste)
 		else: sum += Data.stat(p.id, "atk", p.lvl) / Data.stat(p.id, "cd", p.lvl) * p.atk * p.haste * 3.0
 	return roundi(sum)
 
@@ -213,10 +214,14 @@ func my_worth() -> int:
 func has_base() -> bool:
 	return plots.any(func(p): return p != null and Data.CARDS[p.id].type == "base")
 
+## 이 칸에서 실제로 싸우는 병사 수
+func troop_n(p: Dictionary) -> int:
+	return maxi(1, roundi((int(Data.stat(p.id, "count", p.lvl)) + int(p.count)) * maxf(0.3, count_mult)))
+
 func population() -> int:
 	var n := 0
 	for p in plots:
-		if p != null and Data.CARDS[p.id].type == "troop": n += int(Data.stat(p.id, "count", p.lvl)) + int(p.count)
+		if p != null and Data.CARDS[p.id].type == "troop": n += troop_n(p)
 	return n
 
 func neighbor_indices(i: int) -> Array:
@@ -362,9 +367,6 @@ func win_gold() -> int:
 	return 3 + year / 6 - (1 if trial >= 6 else 0)
 
 ## 판이 끝나면 받는 스킬 점수: 물리친 왕마다 1점, 끝까지 버티면 2점과 고난 단계만큼 더
-func skill_points() -> int:
-	return kings_beaten + (2 + trial if victory else 0)
-
 ## 성의 최대 체력 (화면 표시용)
 func castle_health() -> int:
 	var k := 1.0 + castle_bonus
