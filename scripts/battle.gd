@@ -13,6 +13,7 @@ const MAX_UNITS := 90
 class U:
 	var side := 0
 	var id := ""
+	var kind := ""        # 병종
 	var lvl := 1
 	var pos := Vector2.ZERO
 	var hp := 1.0
@@ -76,21 +77,23 @@ var gold_found := 0
 var meteors := 0
 var meteor_t := 1.0
 var power := 1.0
+var edge := [1.0, 1.0]  # 왕 상성으로 늘어나는 피해
 var global_timers: Array = []
 
 # ---------------------------------------------------------------- 적의 세기
 
-static func enemy_level(year: int) -> int:
+static func enemy_level(year: int, trial: int = 0) -> int:
+	if trial >= 8: year += 3
 	return 1 if year < 6 else (2 if year < 13 else 3)
 
 static func enemy_power(year: int) -> float:
 	return 0.78 * pow(1.075, year - 1)
 
 ## 이번 해 적 구성: [{id, lvl, n}]
-static func army(king: String, ally: String, year: int) -> Array:
+static func army(king: String, ally: String, year: int, guard: String = "", trial: int = 0) -> Array:
 	var out := []
 	var list: Array = Data.KINGS[king].army
-	var lvl := enemy_level(year)
+	var lvl := enemy_level(year, trial)
 	var boss := 0.7 if year in Data.BOSS_YEARS else 1.0
 	for i in list.size():
 		var from: int = [1, 2, 9][i]
@@ -100,6 +103,10 @@ static func army(king: String, ally: String, year: int) -> Array:
 	if ally != "":
 		var a: String = Data.KINGS[ally].army[0]
 		out.append({"id": a, "lvl": lvl, "n": maxi(1, roundi(Data.stat(a, "count", 1) * (0.3 + 0.12 * year) * boss))})
+	# 대비 부대가 오면 그만큼 본대가 줄어든다
+	if guard != "":
+		for o in out: o.n = maxi(1, roundi(o.n * 0.85))
+		out.append({"id": guard, "lvl": lvl, "n": maxi(1, roundi(Data.stat(guard, "count", 1) * (0.35 + 0.1 * year)))})
 	return out
 
 static func unit_worth(id: String, lvl: int) -> float:
@@ -118,6 +125,8 @@ func setup(game: Game) -> void:
 	rng.seed = game.rng.randi()
 	var year := game.year
 	power = enemy_power(year) * game.enemy_mult()
+	var duel := Data.king_edge(game.king, game.enemy)
+	if duel != 0: edge[0 if duel > 0 else 1] = 1.0 + Data.KING_EDGE
 	castle_max = 320.0 + 45.0 * (year - 1)
 	castle_scale = 1.0 + game.castle_bonus
 	meteors = game.meteors
@@ -185,9 +194,9 @@ func _boost(u: U, p: Dictionary) -> void:
 func _enemy_army(game: Game) -> void:
 	var year := game.year
 	var trait_fx := {}
-	if year >= 5:
+	if game.foe_has_trait():
 		for e in Data.KINGS[game.enemy].trait: _attach(trait_fx, e, 1, "self", [], Vector2.ZERO)
-	for a in army(game.enemy, game.enemy_ally, year):
+	for a in game.enemy_army():
 		var fx := {}
 		for e in Data.CARDS[a.id].effects: _attach(fx, e, a.lvl, "self", [], Vector2.ZERO)
 		for w in trait_fx: fx[w] = fx.get(w, []) + trait_fx[w]
@@ -203,9 +212,9 @@ func _enemy_army(game: Game) -> void:
 		var b := U.new()
 		b.side = 1
 		b.id = "king_" + game.enemy
-		b.lvl = enemy_level(year)
+		b.lvl = enemy_level(year, game.trial)
 		b.boss = true
-		b.maxhp = 700.0 * power * (1.0 + 0.3 * b.lvl)
+		b.maxhp = 700.0 * power * (1.0 + 0.3 * b.lvl) * (2.0 if game.trial >= 7 else 1.0)
 		b.hp = b.maxhp
 		b.atk = 26.0 * power * (0.8 + 0.2 * b.lvl)
 		b.cd = 1.2
@@ -224,6 +233,7 @@ func make(side: int, id: String, lvl: int, fx: Dictionary) -> U:
 	var u := U.new()
 	u.side = side
 	u.id = id
+	u.kind = Data.class_of(id)
 	u.lvl = lvl
 	u.atk = Data.stat(id, "atk", lvl)
 	u.maxhp = maxf(1.0, Data.stat(id, "hp", lvl))
@@ -449,7 +459,7 @@ func _shoot(u: U, target: U) -> void:
 	s.target = target
 	s.aim = target.pos if target != null else castle_pos
 	s.side = u.side
-	s.speed = {"bolt": 300.0, "bullet": 380.0, "arrow": 230.0, "beam": 900.0, "bolt_l": 900.0}.get(u.shot, 160.0)
+	s.speed = {"bolt": 300.0, "bullet": 380.0, "quarrel": 420.0, "arrow": 230.0, "beam": 900.0, "bolt_l": 900.0}.get(u.shot, 160.0)
 	shots.append(s)
 	events.append({"t": "shoot", "pos": s.pos, "kind": s.kind, "to": s.aim})
 
@@ -486,6 +496,8 @@ func blast(from: U, at: Vector2, r: float, dmg: float, skip: U = null) -> void:
 
 func damage(from: U, o: U, dmg: float, big: bool = false) -> void:
 	if o.dead: return
+	dmg *= edge[from.side]
+	if from.kind != "" and o.kind != "": dmg *= Data.versus(from.kind, o.kind)
 	# 방어력 100이면 피해가 절반
 	dmg *= 100.0 / (100.0 + maxf(0, o.armor))
 	var left := dmg

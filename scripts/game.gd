@@ -16,6 +16,8 @@ var lives := 3
 var gold := 15
 var income := 0
 var luck := 0.0
+var discount := 0.0
+var extra_options := 0
 var open: Array[bool] = []
 var plots: Array = []
 var hand: Array[String] = []
@@ -38,8 +40,13 @@ var changed: Array[int] = []       # 방금 효과를 받은 칸 (연출용)
 var message := ""
 var victory := false
 var last_worth := 0
+var trial := 0          # 고난 단계
+var guard := ""         # 이번 해에 오는 대비 부대
+var kings_beaten := 0
+var banked := false     # 스킬 점수를 이미 받았는지
 
-func start(k: String, seed_value: int = -1) -> void:
+func start(k: String, seed_value: int = -1, trial_level: int = 0, skills: Array = []) -> void:
+	trial = trial_level
 	if seed_value < 0: rng.randomize()
 	else: rng.seed = seed_value
 	king = k
@@ -47,7 +54,10 @@ func start(k: String, seed_value: int = -1) -> void:
 	open.resize(COLS * ROWS)
 	for i in open.size(): open[i] = _ring(i) <= 1
 	hand.assign([Data.KINGS[k].base] + Data.KINGS[k].start)
+	if trial >= 5: lives = 2
 	next_year()
+	for id in skills:
+		if Data.SKILLS.has(id): Effects.run_kingdom(self, Data.SKILLS[id].effects, -1)
 
 static func _ring(i: int) -> int:
 	return maxi(absi(i % COLS - 2), absi(i / COLS - 2))
@@ -142,6 +152,27 @@ func next_year() -> void:
 	if year >= 10:
 		var rest := pool.filter(func(k): return k != enemy)
 		enemy_ally = rest[rng.randi() % rest.size()]
+	guard = ""
+	var mine := main_class()
+	if mine != "" and not year in Data.BOSS_YEARS:
+		if (trial >= 3 and year >= 3) or (year >= 6 and rng.randf() < 0.5): guard = Data.COUNTERS[mine]
+
+## 우리 군대에서 가장 비중이 큰 병종
+func main_class() -> String:
+	var sum := {}
+	var best := ""
+	for p in plots:
+		if p == null or Data.CARDS[p.id].type != "troop": continue
+		var c := Data.class_of(p.id)
+		sum[c] = sum.get(c, 0.0) + (Data.stat(p.id, "count", p.lvl) + p.count) * Battle.unit_worth(p.id, p.lvl) * sqrt(p.hp * p.atk * p.haste)
+		if best == "" or sum[c] > sum[best]: best = c
+	return best
+
+func foe_has_trait() -> bool:
+	return year >= 5 or trial >= 4
+
+func trial_power() -> float:
+	return 1.0 + 0.12 * mini(trial, 5) + 0.15 * clampi(trial - 5, 0, 2) + (0.2 if trial >= 8 else 0.0)
 
 func yearly_growth() -> void:
 	for i in plots.size():
@@ -150,10 +181,10 @@ func yearly_growth() -> void:
 		Effects.run_kingdom(self, Data.CARDS[p.id].effects.filter(func(e): return e.get("when", "") == "year"), i, p.lvl, yearly_mult)
 
 func enemy_mult() -> float:
-	return (1.0 + enemy_next + enemy_all) * (1.1 if war.has(enemy) else 1.0)
+	return trial_power() * (1.0 + enemy_next + enemy_all) * (1.1 if war.has(enemy) else 1.0)
 
 func enemy_army() -> Array:
-	return Battle.army(enemy, enemy_ally, year)
+	return Battle.army(enemy, enemy_ally, year, guard, trial)
 
 func enemy_worth() -> int:
 	return Battle.enemy_worth(enemy_army(), enemy_mult(), year)
@@ -269,13 +300,14 @@ func finish_battle(b: Battle) -> void:
 	enemy_next = 0.0
 	if won:
 		gold += win_gold()
+		if year in Data.BOSS_YEARS: kings_beaten += 1
 		if year >= Data.FINAL_YEAR:
 			victory = true
 			return
 		var bonus := 3.0 if war.has(enemy) else 0.0
 		if year in Data.BOSS_YEARS:
-			queue.append({"t": "pick", "options": roll_options(3, [enemy], "rare", 1.0), "count": loot_count, "title": "왕의 보물을 고르세요"})
-		else: queue.append({"t": "pick", "options": roll_options(3, [enemy], "common", bonus), "count": loot_count, "title": "전리품을 고르세요"})
+			queue.append({"t": "pick", "options": roll_options(3 + extra_options, [enemy], "rare", 1.0), "count": loot_count, "title": "왕의 보물을 고르세요"})
+		else: queue.append({"t": "pick", "options": roll_options(3 + extra_options, [enemy], "common", bonus), "count": loot_count, "title": "전리품을 고르세요"})
 		if not prize.is_empty(): Effects.run_kingdom(self, prize, -1)
 	else:
 		lives -= 1
@@ -307,7 +339,11 @@ func _random_event() -> String:
 	return id
 
 func win_gold() -> int:
-	return 6 + year / 3
+	return 6 + year / 3 - (3 if trial >= 6 else 0)
+
+## 판이 끝나면 받는 스킬 점수: 물리친 왕마다 1점, 끝까지 버티면 2점과 고난 단계만큼 더
+func skill_points() -> int:
+	return kings_beaten + (2 + trial if victory else 0)
 
 ## 성의 최대 체력 (화면 표시용)
 func castle_health() -> int:
@@ -346,7 +382,7 @@ func choose_event(i: int) -> void:
 	Effects.run_kingdom(self, choice.effects, -1)
 
 func price(id: String) -> int:
-	return Data.PRICES[Data.CARDS[id].rarity]
+	return roundi(Data.PRICES[Data.CARDS[id].rarity] * (1.25 if trial >= 2 else 1.0) * (1.0 - discount))
 
 func buy(i: int) -> bool:
 	var s: Dictionary = queue[0]

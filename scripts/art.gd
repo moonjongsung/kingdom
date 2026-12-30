@@ -17,6 +17,20 @@ const OUTLINE_ENEMY := Color("7a1230")
 const OUTLINES := [[Color("1a1423"), Color("23408c"), Color("b8741c")], [Color("7a1230"), Color("c8401e"), Color("ff2e63")]]
 
 const UNITS := {
+	"crossbow": [
+		"...SSSS.......",
+		"..SssssS......",
+		"..SskfkS......",
+		"..Ssfff.....S.",
+		"...SffF.....sS",
+		".DDBBBBff....s",
+		"DSSDbbnnnnnnns",
+		"DSyDbbnff....s",
+		"DSSDbbB.....sS",
+		"DSSDbbB.....S.",
+		".DD.NNN.......",
+		"...DD.DD......",
+		"...NN.NN......"],
 	"bat": [
 		"DD.......DD",
 		"PDD.D.D.DDP",
@@ -1047,6 +1061,7 @@ const ICONS := {
 
 ## 이미 있는 그림의 색만 바꿔 새 그림을 만든다: 새 id -> [원본, {원래 색: 새 색}]
 const SWAPS := {
+	"piercetip": ["feather", {}],
 	"bloodthrall": ["swordsman", {"b": "R", "B": "N", "r": "r", "S": "D", "f": "w", "F": "W"}],
 	"drakeknight": ["paladin", {"w": "r", "y": "o", "S": "D", "s": "S"}],
 	"bloodfang": ["venom", {"g": "r", "G": "R"}], "guillotine": ["axe", {}], "shellguard": ["armor", {"S": "c", "s": "w", "D": "C", "y": "e"}],

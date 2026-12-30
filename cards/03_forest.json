@@ -1,16 +1,16 @@
 {
-"king": {"id": "forest", "name": "숲의 왕", "title": "뿌리는 잊지 않는다", "style": "독과 회복", "color": "5fc05a", "world": ["1f4a3a", "2f6b48", "4f8f55"], "level": 2,
+"king": {"id": "forest", "name": "숲의 왕", "title": "뿌리는 잊지 않는다", "style": "독과 회복", "color": "5fc05a", "world": ["1f4a3a", "2f6b48", "4f8f55"], "level": 2, "beats": ["tide", "sand"],
  "desc": "독을 퍼뜨리고 체력을 회복하며 오래 버팁니다.",
  "start": ["mushroom", "wolf", "spring"], "army": ["mushroom", "wolf", "treant"],
  "trait": [{"when": "hit", "do": "poison", "value": 0.4}]},
 "cards": [
  {"id": "castle_forest", "name": "세계수", "rarity": "common", "type": "base", "stats": {"atk": [12, 21, 34], "cd": 0.9, "range": 230, "shot": "leaf"}, "effects": [{"when": "timer", "every": 3, "do": "heal_all", "value": [0.04, 0.06, 0.09]}]},
- {"id": "mushroom", "name": "버섯병", "rarity": "common", "type": "troop", "stats": {"count": [3, 4, 6], "hp": [85, 115, 145], "atk": [9, 13, 17], "cd": 1.15, "range": 12, "speed": 24, "armor": [6, 9, 13]}, "effects": [{"when": "death", "do": "spores", "value": 0.8, "radius": 26}]},
- {"id": "wolf", "name": "늑대", "rarity": "common", "type": "troop", "stats": {"count": [3, 5, 7], "hp": [50, 64, 82], "atk": [11, 15, 20], "cd": 0.55, "range": 13, "speed": 58, "armor": [2, 4, 6]}, "effects": []},
+ {"id": "mushroom", "name": "버섯병", "rarity": "common", "type": "troop", "class": "foot", "stats": {"count": [3, 4, 6], "hp": [85, 115, 145], "atk": [9, 13, 17], "cd": 1.15, "range": 12, "speed": 24, "armor": [6, 9, 13]}, "effects": [{"when": "death", "do": "spores", "value": 0.8, "radius": 26}]},
+ {"id": "wolf", "name": "늑대", "rarity": "common", "type": "troop", "class": "rider", "stats": {"count": [3, 5, 7], "hp": [50, 64, 82], "atk": [11, 15, 20], "cd": 0.55, "range": 13, "speed": 58, "armor": [2, 4, 6]}, "effects": []},
  {"id": "spring", "name": "생명의 샘", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "hp", "to": "neighbors", "value": [0.09, 0.15, 0.23]}]},
  {"id": "thorntower", "name": "가시탑", "rarity": "uncommon", "type": "tower", "stats": {"atk": [17, 30, 50], "cd": 1.0, "range": 260, "shot": "leaf"}, "effects": [{"when": "hit", "do": "poison", "value": 0.8}, {"when": "hit", "do": "slow", "value": 1.5}]},
  {"id": "venom", "name": "독니", "rarity": "uncommon", "type": "enchant", "effects": [{"when": "hit", "do": "poison", "value": 0.8}]},
  {"id": "vines", "name": "덩굴밭", "rarity": "uncommon", "type": "building", "effects": [{"when": "hit", "do": "slow", "to": "neighbors", "value": [1.0, 1.5, 2.5]}, {"when": "year", "do": "hp", "to": "neighbors", "value": [0.05, 0.08, 0.12]}]},
  {"id": "harvest", "name": "풍요", "rarity": "rare", "type": "tome", "effects": [{"when": "play", "do": "count", "to": "target", "value": 5}]},
- {"id": "treant", "name": "고목 거인", "rarity": "legendary", "type": "troop", "stats": {"count": [1, 2, 3], "hp": [900, 1050, 1250], "atk": [55, 75, 100], "cd": 1.7, "range": 20, "speed": 17, "armor": [30, 40, 52], "size": 10}, "effects": [{"when": "hit", "do": "splash", "value": 24}, {"when": "timer", "every": 2, "do": "heal_self", "value": 0.04}]}
+ {"id": "treant", "name": "고목 거인", "rarity": "legendary", "type": "troop", "class": "heavy", "stats": {"count": [1, 2, 3], "hp": [900, 1050, 1250], "atk": [55, 75, 100], "cd": 1.7, "range": 20, "speed": 17, "armor": [30, 40, 52], "size": 10}, "effects": [{"when": "hit", "do": "splash", "value": 24}, {"when": "timer", "every": 2, "do": "heal_self", "value": 0.04}]}
 ]}

@@ -1,0 +1,29 @@
+[
+ {"id": "root", "name": "왕의 뿌리", "icon": "crown", "at": [320, 292], "cost": 1, "effects": [{"when": "play", "do": "castle_forever", "value": 0.1}]},
+
+ {"id": "might1", "name": "날 선 칼", "icon": "sword", "at": [246, 272], "parent": "root", "cost": 1, "effects": [{"when": "battle_start", "do": "might", "to": "all", "value": 0.05}]},
+ {"id": "crit1", "name": "급소 찌르기", "icon": "eye", "at": [186, 250], "parent": "might1", "cost": 1, "effects": [{"when": "hit", "do": "crit", "to": "all", "value": 0.04}]},
+ {"id": "swift1", "name": "빠른 손놀림", "icon": "feather", "at": [126, 220], "parent": "crit1", "cost": 2, "effects": [{"when": "battle_start", "do": "swift", "to": "all", "value": 0.06}]},
+ {"id": "execute1", "name": "처형인", "icon": "axe", "at": [78, 176], "parent": "swift1", "cost": 3, "effects": [{"when": "hit", "do": "execute", "to": "all", "value": 0.08}]},
+ {"id": "crit2", "name": "치명적인 기술", "icon": "dragoneye", "at": [150, 170], "parent": "crit1", "cost": 2, "effects": [{"when": "hit", "do": "crit", "to": "all", "value": 0.06}]},
+
+ {"id": "vigor1", "name": "튼튼한 몸", "icon": "heart", "at": [284, 226], "parent": "root", "cost": 1, "effects": [{"when": "battle_start", "do": "vigor", "to": "all", "value": 0.06}]},
+ {"id": "guard1", "name": "두꺼운 가죽", "icon": "chainmail", "at": [242, 176], "parent": "vigor1", "cost": 1, "effects": [{"when": "battle_start", "do": "guard", "to": "all", "value": 5}]},
+ {"id": "leech1", "name": "피의 갈증", "icon": "bloodpact", "at": [206, 122], "parent": "guard1", "cost": 2, "effects": [{"when": "hit", "do": "leech", "to": "all", "value": 0.05}]},
+ {"id": "shield1", "name": "수호의 빛", "icon": "armor", "at": [176, 72], "parent": "leech1", "cost": 3, "effects": [{"when": "battle_start", "do": "shield", "to": "all", "value": 0.15}]},
+ {"id": "vigor2", "name": "거인의 심장", "icon": "promotion", "at": [270, 116], "parent": "guard1", "cost": 2, "effects": [{"when": "battle_start", "do": "vigor", "to": "all", "value": 0.08}]},
+
+ {"id": "castle1", "name": "높은 성벽", "icon": "flag", "at": [356, 226], "parent": "root", "cost": 1, "effects": [{"when": "play", "do": "castle_forever", "value": 0.2}]},
+ {"id": "trade1", "name": "단골손님", "icon": "bag", "at": [398, 176], "parent": "castle1", "cost": 1, "effects": [{"when": "play", "do": "discount", "value": 0.15}]},
+ {"id": "luck1", "name": "행운의 별", "icon": "star", "at": [434, 122], "parent": "trade1", "cost": 2, "effects": [{"when": "play", "do": "luck", "value": 0.7}]},
+ {"id": "loot1", "name": "눈썰미", "icon": "scroll", "at": [464, 72], "parent": "luck1", "cost": 3, "effects": [{"when": "play", "do": "more_options", "value": 1}]},
+ {"id": "gift1", "name": "왕가의 유산", "icon": "goblet", "at": [370, 116], "parent": "trade1", "cost": 2, "effects": [{"when": "play", "do": "pick", "rarity": "uncommon", "value": 3}]},
+
+ {"id": "gold1", "name": "두둑한 주머니", "icon": "coin", "at": [394, 272], "parent": "root", "cost": 1, "effects": [{"when": "play", "do": "gold", "value": 12}]},
+ {"id": "income1", "name": "작은 영지", "icon": "harvest", "at": [454, 250], "parent": "gold1", "cost": 1, "effects": [{"when": "play", "do": "income", "value": 2}]},
+ {"id": "draw1", "name": "준비된 출정", "icon": "banquet", "at": [514, 220], "parent": "income1", "cost": 2, "effects": [{"when": "play", "do": "draw", "value": 1}]},
+ {"id": "land1", "name": "개척자의 지도", "icon": "map", "at": [562, 176], "parent": "draw1", "cost": 3, "effects": [{"when": "play", "do": "unlock", "value": 1}]},
+ {"id": "life1", "name": "두 번째 기회", "icon": "ember", "at": [490, 170], "parent": "income1", "cost": 3, "effects": [{"when": "play", "do": "life", "value": 1}]},
+
+ {"id": "crown1", "name": "왕 중의 왕", "icon": "gildedarms", "at": [320, 74], "parent": ["vigor2", "gift1"], "cost": 4, "effects": [{"when": "battle_start", "do": "might", "to": "all", "value": 0.08}, {"when": "battle_start", "do": "vigor", "to": "all", "value": 0.08}]}
+]

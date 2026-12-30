@@ -10,6 +10,7 @@ func _init() -> void:
 	_run()
 
 func _run() -> void:
+	Progress.path = ""
 	m = load("res://scenes/main.tscn").instantiate()
 	root.add_child(m)
 	m.sfx.muted = true
@@ -106,6 +107,33 @@ func _run() -> void:
 	await create_timer(0.4).timeout
 	_check(m.menu and stopped > 0 and m.battle.time == stopped, "메뉴를 열면 전투가 멈춤")
 	m.menu = false
+	# 스킬트리와 고난 단계
+	m.phase = "title"
+	Progress.points = 2
+	await _wait(3)
+	await _click(m.TREE.get_center())
+	_check(m.phase == "tree", "스킬트리 열기")
+	await _click(m.skill_rect("crit1").get_center())
+	_check(Progress.owned.is_empty(), "이어지지 않은 스킬은 못 배움")
+	await _click(m.skill_rect("root").get_center())
+	await _click(m.skill_rect("might1").get_center())
+	_check(Progress.owned == ["root", "might1"] and Progress.points == 0, "스킬 배우기")
+	await _click(Vector2(576, 41))
+	_check(Progress.owned.is_empty() and Progress.points == 2, "다시 찍기")
+	await _click(Vector2(576, 15))
+	_check(m.phase == "title", "스킬트리 닫기")
+	Progress.top_trial = 2
+	await _wait(3)
+	await _click(Vector2(605, 284))
+	_check(Progress.trial == 1 and m.phase == "title", "고난 단계 올리기")
+	await _click(m.START.get_center())
+	_check(m.game.trial == 1, "고른 단계로 시작")
+	m.game.kings_beaten = 1
+	await _key(KEY_ESCAPE)
+	await _click(m.menu_rect(2).get_center())
+	_check(Progress.points == 3, "중간에 그만둬도 점수가 남음")
+	Progress.trial = 0
+	Progress.points = 0
 	# 땅 열기
 	await _fresh()
 	m.game.queue.assign([{"t": "unlock", "n": 2}])

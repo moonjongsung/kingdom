@@ -46,6 +46,8 @@ const INFO := {
 	"harvest": {"kind": "kingdom", "text": "건물의 매년 효과가 바로 한 번 더 일어납니다", "fmt": "none"},
 	"yearly_bonus": {"kind": "kingdom", "text": "건물의 매년 효과가 두 배가 됩니다", "fmt": "none"},
 	"loot_bonus": {"kind": "kingdom", "text": "승리하면 전리품을 한 장 더 받습니다", "fmt": "none"},
+	"discount": {"kind": "kingdom", "text": "상점 값 -{n}", "fmt": "pct"},
+	"more_options": {"kind": "kingdom", "text": "전리품을 {n}장 더 보여 줌", "fmt": "num"},
 	"enemy_power": {"kind": "kingdom", "text": "다음 전투의 적 {v}", "fmt": "pct"},
 	"enemy_forever": {"kind": "kingdom", "text": "모든 적 {v}", "fmt": "pct"},
 	"castle_forever": {"kind": "kingdom", "text": "성 체력 {v}", "fmt": "pct"},
@@ -64,6 +66,11 @@ const INFO := {
 	"execute": {"kind": "unit", "text": "체력이 {n} 아래인 적을 처형", "fmt": "pct"},
 	"sunder": {"kind": "unit", "text": "적 방어력 {n} 깎기", "fmt": "num"},
 	"knock": {"kind": "unit", "text": "적을 {n}만큼 밀어냄", "fmt": "num"},
+	"pierce": {"kind": "unit", "text": "뒤에 선 적까지 꿰뚫음 (피해의 {n})", "fmt": "pct"},
+	"might": {"kind": "unit", "text": "공격력 {v}", "fmt": "pct"},
+	"vigor": {"kind": "unit", "text": "체력 {v}", "fmt": "pct"},
+	"swift": {"kind": "unit", "text": "공격 속도 {v}", "fmt": "pct"},
+	"guard": {"kind": "unit", "text": "방어력 {v}", "fmt": "num"},
 	"shield": {"kind": "unit", "text": "체력의 {n}만큼 보호막", "fmt": "pct"},
 	"heal_self": {"kind": "unit", "text": "체력 {n} 회복", "fmt": "pct"},
 	"heal_all": {"kind": "unit", "text": "모든 아군의 체력 {n} 회복", "fmt": "pct"},
@@ -210,6 +217,8 @@ static func do_freeze_next(c: Ctx) -> void: c.game.freeze_next += c.v
 static func do_harvest(c: Ctx) -> void: c.game.yearly_growth()
 static func do_yearly_bonus(c: Ctx) -> void: c.game.yearly_mult += int(c.v)
 static func do_loot_bonus(c: Ctx) -> void: c.game.loot_count += int(c.v)
+static func do_discount(c: Ctx) -> void: c.game.discount += c.v
+static func do_more_options(c: Ctx) -> void: c.game.extra_options += int(c.v)
 static func do_enemy_power(c: Ctx) -> void: c.game.enemy_next += c.v
 static func do_enemy_forever(c: Ctx) -> void: c.game.enemy_all += c.v
 static func do_castle_forever(c: Ctx) -> void: c.game.castle_bonus += c.v
@@ -257,6 +266,22 @@ static func do_knock(c: Ctx) -> void: c.battle.knock(c.target, c.v)
 static func do_knock_all(c: Ctx) -> void:
 	for o in c.battle.sides[1 - c.side]: c.battle.knock(o, c.v)
 	c.battle.events.append({"t": "wave", "pos": c.battle.castle_pos})
+## 쏜 쪽에서 맞은 쪽으로 이어지는 긴 줄 위의 적을 모두 맞힌다
+static func do_pierce(c: Ctx) -> void:
+	var from := c.unit.pos
+	var dir := (c.pos - from).normalized()
+	var end := from.distance_to(c.pos) + 110.0
+	c.battle.events.append({"t": "pierce", "pos": c.pos, "to": from + dir * end})
+	for o: Battle.U in c.battle.sides[1 - c.side].duplicate():
+		if o.dead or o == c.target: continue
+		var along := (o.pos - from).dot(dir)
+		if along > 0 and along < end and absf((o.pos - from).cross(dir)) < o.radius + 4.0: c.battle.damage(c.unit, o, c.dmg * c.v)
+static func do_might(c: Ctx) -> void: c.unit.atk *= 1.0 + c.v
+static func do_vigor(c: Ctx) -> void:
+	c.unit.maxhp *= 1.0 + c.v
+	c.unit.hp = c.unit.maxhp
+static func do_swift(c: Ctx) -> void: c.unit.cd /= 1.0 + c.v
+static func do_guard(c: Ctx) -> void: c.unit.armor += c.v
 static func do_shield(c: Ctx) -> void: c.unit.shield += c.unit.maxhp * c.v
 static func do_heal_self(c: Ctx) -> void: c.battle.heal(c.unit, c.v)
 static func do_heal_all(c: Ctx) -> void:

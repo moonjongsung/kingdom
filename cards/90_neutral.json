@@ -3,6 +3,7 @@
 "cards": [
  {"id": "tax", "name": "세금", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "gold", "value": 10}]},
  {"id": "hawkeye", "name": "매의 눈", "rarity": "uncommon", "type": "enchant", "effects": [{"when": "hit", "do": "crit", "value": 0.2}]},
+ {"id": "piercetip", "name": "관통 촉", "rarity": "rare", "type": "enchant", "effects": [{"when": "hit", "do": "pierce", "value": 0.4}]},
  {"id": "chainmail", "name": "사슬 갑옷", "rarity": "common", "type": "enchant", "effects": [{"when": "play", "do": "armor", "to": "target", "value": 18}]},
  {"id": "whetstone", "name": "숫돌", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "atk", "to": "target", "value": 0.15}]},
  {"id": "shieldoath", "name": "방패 서약", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "hp", "to": "target", "value": 0.2}]},

@@ -15,6 +15,7 @@ func _run() -> void:
 	var a := OS.get_cmdline_user_args()
 	dir = a[0]
 	var until := int(a[2])
+	Progress.path = ""
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	main.sfx.muted = true

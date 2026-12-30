@@ -148,7 +148,7 @@ func on_event(e: Dictionary) -> String:
 			if e.kind in ["beam", "bolt_l"]: zap(at, e.to, Color("ffe27a"))
 			if e.kind in ["bullet", "ball"]: smoke(at, 2, 3)
 			if e.kind == "ball": return "wall"
-			return "bow" if e.kind in ["arrow", "bolt", "leaf", "bullet"] else "cast"
+			return "bow" if e.kind in ["arrow", "bolt", "leaf", "bullet", "quarrel"] else "cast"
 		"impact":
 			match e.kind:
 				"bolt":
@@ -169,6 +169,12 @@ func on_event(e: Dictionary) -> String:
 			return ""
 		"chain":
 			zap(at + Vector2(0, -5), e.to + Vector2(0, -5), Color("a8f0ff"))
+			return ""
+		"pierce":
+			var m := mark("ray", at, 0.2, 2)
+			m.to = e.to
+			m.color = Color("fff6d8")
+			burst(at + Vector2(0, -5), 5, STEEL, 80, 0.3, 2)
 			return ""
 		"strike":
 			zap(at + Vector2(rng.randf_range(-30, 30), -190), at, Color("fff6a8"), 3)
@@ -302,6 +308,9 @@ func draw(ci: CanvasItem, font: Font) -> void:
 				var s := m.tex.get_size()
 				var squash := 1.0 if t < 0.35 else (0.55 if t < 0.7 else 0.2)
 				ci.draw_texture_rect(m.tex, Rect2(floorf(m.pos.x - s.x / 2), floorf(m.pos.y - s.y * squash) + 2, s.x, ceilf(s.y * squash)), false)
+			"ray":
+				var w := 3.0 if m.age < m.life * 0.4 else 1.0
+				ci.draw_line(m.pos + Vector2(0, -5), m.to + Vector2(0, -5), m.color, w)
 			"zap":
 				var n := maxi(3, int(m.pos.distance_to(m.to) / 9))
 				var side := (m.to - m.pos).normalized().orthogonal()

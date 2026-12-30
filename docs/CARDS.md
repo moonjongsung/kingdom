@@ -25,10 +25,11 @@
 | king | 누구의 카드인지: steel bone forest fire frost gold sand storm clock blood tide dragon, 모두의 카드는 neutral |
 | rarity | common 일반, uncommon 고급, rare 희귀, legendary 전설. 높을수록 드물게 나와요 |
 | type | troop 병력, tower 탑, building 건물, enchant 강화, tome 비법 |
+| class | 병력의 병종: shoot 사격, foot 보병, rider 돌격, mage 마법, heavy 중장. 비우면 쏘는 병력은 사격, 나머지는 보병 |
 | stats | 병력과 탑만 적어요. `[1, 2, 3]`처럼 세 개를 적으면 레벨별 값이에요 |
 | effects | 효과 목록. 몇 개든 넣을 수 있어요 |
 
-stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 사거리, speed 이동 속도, armor 방어력(100이면 피해가 절반), crit 치명타 확률(0.1 = 10%, 피해 2배), size 몸 크기, shot 쏘는 것(bolt arrow soul leaf fire ember ice coin bullet ball beam bolt_l water blood, 없으면 근접)
+stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 사거리, speed 이동 속도, armor 방어력(100이면 피해가 절반), crit 치명타 확률(0.1 = 10%, 피해 2배), size 몸 크기, shot 쏘는 것(bolt arrow soul leaf fire ember ice coin bullet ball beam bolt_l water blood quarrel, 없으면 근접)
 
 ## 2. 효과 적는 법
 
@@ -62,6 +63,8 @@ stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 
 | harvest | 건물의 매년 효과가 바로 한 번 더 일어납니다 |
 | yearly_bonus | 건물의 매년 효과가 두 배가 됩니다 |
 | loot_bonus | 승리하면 전리품을 한 장 더 받습니다 |
+| discount | 상점 값 -{n} |
+| more_options | 전리품을 {n}장 더 보여 줌 |
 | enemy_power | 다음 전투의 적 {v} |
 | enemy_forever | 모든 적 {v} |
 | castle_forever | 성 체력 {v} |
@@ -79,6 +82,11 @@ stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 
 | execute | 체력이 {n} 아래인 적을 처형 (적 왕은 제외) |
 | sunder | 적 방어력 {n} 깎기 |
 | knock | 적을 {n}만큼 밀어냄 |
+| pierce | 뒤에 선 적까지 꿰뚫음 (피해의 {n}) |
+| might | 전투에서 공격력 {v} (스킬트리용) |
+| vigor | 전투에서 체력 {v} (스킬트리용) |
+| swift | 전투에서 공격 속도 {v} (스킬트리용) |
+| guard | 전투에서 방어력 {v} (스킬트리용) |
 | shield | 체력의 {n}만큼 보호막 |
 | heal_self | 체력 {n} 회복 |
 | heal_all | 모든 아군의 체력 {n} 회복 |
@@ -102,6 +110,8 @@ stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 
 2. 아래쪽에 함수 하나: `static func do_thunder(c: Ctx) -> void:` 로 시작해 할 일을 적습니다. `c.v`가 value, `c.unit`이 효과를 가진 병사, `c.target`이 맞은 적이에요.
 
 그 뒤로는 어떤 카드에서든 `"do": "thunder"`로 쓸 수 있고 설명도 자동으로 붙어요.
+
+왕 파일의 `"beats": ["fire", "dragon"]`는 그 왕이 강한 상대 두 명이에요. 스킬트리는 `events/skills.json`에 같은 효과 형식으로 적고, `parent`가 이어진 아래 스킬, `at`이 화면 위치예요.
 
 ## 4. 그림
 

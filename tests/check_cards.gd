@@ -27,6 +27,16 @@ func _init() -> void:
 			said.append(t)
 		for ch in Data.EVENTS[id].choices: _effects("이벤트 " + id, ch.effects, false)
 	for id in Data.DECREES: _effects("칙령 " + id, Data.DECREES[id].effects, true)
+	for id in Data.SKILLS:
+		_effects("스킬 " + id, Data.SKILLS[id].effects, true)
+		for p in Progress.parents(id):
+			if not Data.SKILLS.has(p): _fail("스킬 %s: 부모 %s 가 없습니다" % [id, p])
+		if not Art.has_icon(Data.SKILLS[id].icon): _fail("스킬 %s: 그림이 없습니다" % id)
+	for k in Data.KINGS:
+		if Data.KINGS[k].get("beats", []).size() != Data.beaten_by(k).size(): _fail("왕 %s: 강한 상대와 약한 상대의 수가 다릅니다" % k)
+	for id in Data.CARDS:
+		var cls := Data.class_of(id)
+		if cls != "" and not Data.CLASSES.has(cls): _fail("%s: 병종 %s 은 없습니다" % [id, cls])
 	print("CARDS 카드 %d장, 왕 %d명, 이벤트 %d개, 칙령 %d개, 문제 %d개" % [Data.CARDS.size(), Data.KINGS.size(), Data.EVENTS.size(), Data.DECREES.size(), bad])
 	quit(1 if bad > 0 else 0)
 
