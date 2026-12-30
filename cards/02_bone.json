@@ -1,14 +1,14 @@
 {
-"king": {"id": "bone", "name": "망자의 여왕", "title": "죽음은 시작일 뿐", "style": "물량", "color": "b06be0", "world": ["2b2348", "43335f", "5d4a78"], "level": 3, "beats": ["gold", "forest"],
+"king": {"id": "bone", "name": "망자의 여왕", "title": "죽음은 시작일 뿐", "style": "물량", "color": "b06be0", "world": ["2b2348", "43335f", "5d4a78"], "level": 3, "foe": 0.9, "beats": {"gold": "죽은 자는 돈에 팔리지 않습니다", "forest": "죽음이 숲을 시들게 합니다"},
  "desc": "쓰러진 병사를 해골로 일으켜 끝없이 밀어붙입니다.",
  "start": ["skeleton", "necromancer", "pit"], "army": ["skeleton", "necromancer"],
  "trait": [{"when": "death", "do": "revive", "value": 0.25}]},
 "cards": [
- {"id": "castle_bone", "name": "뼈 성채", "rarity": "common", "type": "base", "stats": {"atk": [14, 24, 40], "cd": 0.9, "range": 230, "shot": "soul"}, "effects": [{"when": "any_kill", "do": "raise", "value": [0.28, 0.36, 0.45]}]},
+ {"id": "castle_bone", "name": "뼈 성채", "rarity": "common", "type": "base", "stats": {"atk": [17, 29, 48], "cd": 0.9, "range": 230, "shot": "soul"}, "effects": [{"when": "any_kill", "do": "raise", "value": [0.28, 0.36, 0.45]}]},
  {"id": "skeleton", "name": "해골병", "rarity": "common", "type": "troop", "class": "foot", "stats": {"count": [7, 10, 14], "hp": [56, 74, 96], "atk": [9, 13, 18], "cd": 0.75, "range": 12, "speed": 37, "armor": [0, 2, 4]}, "effects": []},
- {"id": "pit", "name": "해골 구덩이", "rarity": "common", "type": "building", "effects": [{"when": "battle_start", "do": "summon", "card": "skeleton", "value": [5, 9, 14]}]},
+ {"id": "pit", "name": "해골 구덩이", "rarity": "common", "type": "building", "effects": [{"when": "battle_start", "do": "summon", "card": "skeleton", "value": [6, 11, 17]}]},
  {"id": "bloodpact", "name": "피의 계약", "rarity": "common", "type": "enchant", "effects": [{"when": "hit", "do": "leech", "value": 0.25}]},
- {"id": "necromancer", "name": "사령술사", "rarity": "uncommon", "type": "troop", "class": "mage", "stats": {"count": [3, 4, 6], "hp": [62, 82, 108], "atk": [18, 25, 35], "cd": 1.45, "range": 100, "speed": 22, "armor": [2, 4, 6], "crit": [0.03, 0.06, 0.1], "shot": "soul"}, "effects": [{"when": "timer", "every": 5, "do": "summon", "card": "skeleton", "value": 1}]},
+ {"id": "necromancer", "name": "사령술사", "rarity": "uncommon", "type": "troop", "class": "mage", "stats": {"pen": 0.3, "count": [3, 4, 6], "hp": [62, 82, 108], "atk": [18, 25, 35], "cd": 1.45, "range": 100, "speed": 22, "armor": [2, 4, 6], "crit": [0.03, 0.06, 0.1], "shot": "soul"}, "effects": [{"when": "timer", "every": 5, "do": "summon", "card": "skeleton", "value": 1}]},
  {"id": "soultower", "name": "영혼탑", "rarity": "uncommon", "type": "tower", "stats": {"atk": [22, 38, 64], "cd": 1.1, "range": 260, "shot": "soul"}, "effects": [{"when": "hit", "do": "repair", "value": 0.5}]},
  {"id": "graveyard", "name": "묘지", "rarity": "uncommon", "type": "building", "effects": [{"when": "death", "do": "revive", "to": "neighbors", "value": [0.3, 0.45, 0.65]}]},
  {"id": "sacrifice", "name": "제물", "rarity": "rare", "type": "tome", "effects": [{"when": "play", "do": "atk", "to": "neighbors", "value": 0.5}, {"when": "play", "do": "hp", "to": "neighbors", "value": 0.5}, {"when": "play", "do": "destroy", "to": "target"}]},

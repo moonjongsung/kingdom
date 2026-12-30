@@ -1,17 +1,17 @@
 {
-"king": {"id": "dragon", "name": "용의 여제", "title": "불 속에서 벼린 왕관", "style": "소수 정예", "color": "e0563a", "world": ["33241e", "5a3a2a", "86583a"], "level": 2, "beats": ["blood", "fire"],
+"king": {"id": "dragon", "name": "용의 여제", "title": "불 속에서 벼린 왕관", "style": "소수 정예", "color": "e0563a", "world": ["33241e", "5a3a2a", "86583a"], "level": 2, "foe": 0.95, "beats": {"blood": "용의 불은 밤을 밝힙니다", "fire": "용은 불에 타지 않습니다"},
  "desc": "수는 적지만 하나하나가 강한 용의 군단을 키웁니다.",
  "start": ["drakeknight", "dragonling", "hatchery"], "army": ["drakeknight", "dragonling", "elderdragon"],
  "trait": [{"when": "hit", "do": "sunder", "value": 2}]},
 "cards": [
- {"id": "castle_dragon", "name": "용의 둥지", "rarity": "common", "type": "base", "stats": {"atk": [16, 28, 46], "cd": 1.5, "range": 235, "shot": "fire"}, "effects": [{"when": "hit", "do": "splash", "value": [18, 22, 28]}]},
+ {"id": "castle_dragon", "name": "용의 둥지", "rarity": "common", "type": "base", "stats": {"atk": [14, 24, 39], "cd": 1.5, "range": 235, "shot": "fire"}, "effects": [{"when": "hit", "do": "splash", "value": [18, 22, 28]}]},
  {"id": "drakeknight", "name": "용기병", "rarity": "common", "type": "troop", "class": "rider", "stats": {"count": [2, 3, 4], "hp": [104, 137, 178], "atk": [15, 20, 27], "cd": 0.82, "range": 15, "speed": 47, "armor": [18, 26, 36]}, "effects": []},
- {"id": "hatchery", "name": "부화장", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "atk", "to": "neighbors", "value": [0.04, 0.07, 0.11]}, {"when": "year", "do": "armor", "to": "neighbors", "value": [2, 3, 5]}]},
+ {"id": "hatchery", "name": "부화장", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "atk", "to": "neighbors", "value": [0.03, 0.05, 0.08]}, {"when": "year", "do": "armor", "to": "neighbors", "value": [1, 2, 3]}]},
  {"id": "dragonscale", "name": "용의 비늘", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "armor", "to": "target", "value": 15}, {"when": "play", "do": "hp", "to": "target", "value": 0.1}]},
- {"id": "dragonling", "name": "새끼 용", "rarity": "uncommon", "type": "troop", "class": "mage", "stats": {"count": [1, 2, 3], "hp": [92, 121, 157], "atk": [17, 23, 31], "cd": 1.52, "range": 90, "speed": 34, "shot": "fire", "size": 6, "armor": [10, 15, 21], "crit": [0.05, 0.08, 0.12]}, "effects": [{"when": "hit", "do": "splash", "value": 18}]},
- {"id": "dragontower", "name": "용머리 탑", "rarity": "uncommon", "type": "tower", "stats": {"atk": [22, 38, 63], "cd": 1.9, "range": 265, "shot": "fire"}, "effects": [{"when": "hit", "do": "splash", "value": 24}, {"when": "hit", "do": "sunder", "value": 8}]},
+ {"id": "dragonling", "name": "새끼 용", "rarity": "uncommon", "type": "troop", "class": "mage", "stats": {"pen": 0.3, "count": [1, 2, 3], "hp": [84, 110, 143], "atk": [15, 21, 28], "cd": 1.52, "range": 90, "speed": 34, "shot": "fire", "size": 6, "armor": [10, 15, 21], "crit": [0.05, 0.08, 0.12]}, "effects": [{"when": "hit", "do": "splash", "value": 18}]},
+ {"id": "dragontower", "name": "용머리 탑", "rarity": "uncommon", "type": "tower", "stats": {"atk": [18, 31, 52], "cd": 1.9, "range": 265, "shot": "fire"}, "effects": [{"when": "hit", "do": "splash", "value": 24}, {"when": "hit", "do": "sunder", "value": 8}]},
  {"id": "dragoneye", "name": "용의 눈", "rarity": "rare", "type": "enchant", "effects": [{"when": "hit", "do": "crit", "value": 0.3}, {"when": "hit", "do": "sunder", "value": 6}]},
  {"id": "dragonshrine", "name": "용의 제단", "rarity": "rare", "type": "building", "effects": [{"when": "year", "do": "atk", "to": "neighbors", "value": [0.1, 0.16, 0.25]}, {"when": "year", "do": "hp", "to": "neighbors", "value": [0.06, 0.1, 0.15]}]},
- {"id": "elderdragon", "name": "고룡", "rarity": "legendary", "type": "troop", "class": "mage", "stats": {"count": [1, 1, 2], "hp": [900, 1400, 1350], "atk": [80, 125, 125], "cd": 1.85, "range": 85, "speed": 40, "shot": "fire", "size": 11, "armor": [40, 55, 70], "crit": [0.08, 0.12, 0.16]}, "effects": [{"when": "hit", "do": "splash", "value": 32}, {"when": "death", "do": "explode", "value": 2.0, "radius": 34}]}
+ {"id": "elderdragon", "name": "고룡", "rarity": "legendary", "type": "troop", "class": "mage", "stats": {"pen": 0.4, "count": [1, 1, 2], "hp": [900, 1400, 1350], "atk": [80, 125, 125], "cd": 1.85, "range": 85, "speed": 40, "shot": "fire", "size": 11, "armor": [40, 55, 70], "crit": [0.08, 0.12, 0.16]}, "effects": [{"when": "hit", "do": "splash", "value": 32}, {"when": "death", "do": "explode", "value": 2.0, "radius": 34}]}
 ]
 }

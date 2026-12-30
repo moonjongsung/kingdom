@@ -20,9 +20,27 @@ func _init() -> void:
 	var c := "shoot"
 	for i in 5: c = Data.BEATS[c]
 	_check(c == "shoot" and Data.BEATS.size() == 5, "병종이 한 바퀴 돈다")
-	for k in Data.CLASSES: _check(Data.versus(Data.class_of(Data.COUNTERS[k]), k) == Data.STRONG, "대비 부대가 %s에 강하다" % k)
+	for k in Data.CLASSES: _check(Data.versus(Data.class_of(Data.COUNTERS[k]), k) == Data.STRONG or Data.CARDS[Data.COUNTERS[k]].stats.has("hunt"), "대비 부대가 %s에 강하다" % k)
 	_check(is_equal_approx(_hit("crossbow", "archer") / _hit("crossbow", "archer", true), Data.STRONG), "석궁이 궁수에게 주는 피해")
 	_check(is_equal_approx(_hit("archer", "crossbow") / _hit("archer", "crossbow", true), Data.WEAK), "궁수가 석궁에게 주는 피해")
+	# 방어력: 리그 오브 레전드 공식
+	for q in [[0, 1.0], [50, 0.6667], [100, 0.5], [200, 0.3333], [300, 0.25], [-50, 1.3333]]: _check(absf(Data.armor_mult(q[0]) - q[1]) < 0.001, "방어력 %d" % q[0])
+	_check(is_equal_approx(_armored(0.35) , 20.0 * 100 / 165), "관통 35%%면 방어력 100이 65처럼")
+	# 노리는 상대: 늑대는 검병을 지나쳐 궁수에게, 창병이 있으면 창병에게
+	_check(_hunts("wolf", ["swordsman", "archer"]) == "archer", "늑대는 원거리부터 노린다")
+	_check(_hunts("wolf", ["fishman", "archer"]) == "fishman", "창병은 늑대를 붙잡는다")
+	_check(_hunts("giantslayer", ["swordsman", "treant"]) == "treant", "거인 사냥꾼은 거인부터 노린다")
+	_check(_hunts("swordsman", ["swordsman", "archer"]) == "swordsman", "검병은 가까운 적부터")
+	# 첫 두 해에는 불리한 왕이 오지 않는다
+	for s in 60:
+		var early := Game.new()
+		early.start("tide", s, 0, [])
+		_quiet(Data.king_edge("tide", early.enemy) >= 0 and Data.king_edge("tide", early.enemy_after) >= 0, "처음에는 불리한 왕이 없다")
+	# 테마 상성
+	_check(is_equal_approx(_themed("fishman", "imp"), Data.THEME_STRONG) and is_equal_approx(_themed("imp", "fishman"), Data.THEME_WEAK), "물이 불에 강하다")
+	_check(_themed("fishman", "swordsman") == 1.0, "상관없는 테마는 그대로")
+	for k in Data.KINGS:
+		for o in Data.KINGS[k].beats: _check(not Data.KINGS[o].beats.has(k) and Data.theme_why(o, k) != "", "%s와 %s의 상성" % [k, o])
 	# 관통: 한 줄로 선 궁수는 모두 맞고 옆에 선 궁수는 맞지 않는다
 	var b := Battle.new()
 	b.castle = Battle.U.new()
@@ -118,10 +136,44 @@ func _hit(a: String, d: String, neutral: bool = false) -> float:
 	var b := Battle.new()
 	var x := b.make(0, a, 1, {})
 	var y := b.make(1, d, 1, {})
+	x.theme = ""
 	if neutral: x.kind = ""
 	y.hp = 999
 	b.damage(x, y, 20.0)
 	return 999 - y.hp
+
+## 첫 번째 적은 20, 두 번째 적은 120 떨어져 있을 때 누구를 고르는지
+func _hunts(id: String, foes: Array) -> String:
+	var b := Battle.new()
+	for i in foes.size():
+		var o := b.make(1, foes[i], 1, {})
+		o.pos = Vector2(220 + 100 * i, 200)
+		b._add(o)
+	var u := b.make(0, id, 1, {})
+	u.pos = Vector2(200, 200)
+	return b.find_target(u).id
+
+func _armored(pen: float) -> float:
+	var b := Battle.new()
+	var x := Battle.U.new()
+	var y := Battle.U.new()
+	x.pen = pen
+	y.side = 1
+	y.armor = 100
+	y.hp = 999
+	b.damage(x, y, 20.0)
+	return 999 - y.hp
+
+func _themed(a: String, d: String) -> float:
+	var b := Battle.new()
+	var x := b.make(0, a, 1, {})
+	var y := b.make(1, d, 1, {})
+	x.kind = ""
+	x.pen = 0
+	y.armor = 0
+	y.hp = 999
+	b.damage(x, y, 20.0)
+	return (999 - y.hp) / 20.0
 
 func _run(trial: int, skills: Array) -> Game:
 	var g := Game.new()

@@ -1,5 +1,5 @@
 {
-"king": {"id": "gold", "name": "황금의 왕", "title": "모든 것에는 값이 있다", "style": "재물", "color": "f2c14a", "world": ["5a4020", "8a6a34", "b8924e"], "level": 3, "beats": ["steel", "clock"],
+"king": {"id": "gold", "name": "황금의 왕", "title": "모든 것에는 값이 있다", "style": "재물", "color": "f2c14a", "world": ["5a4020", "8a6a34", "b8924e"], "level": 3, "foe": 1.22, "beats": {"steel": "황금은 강철 군대를 사들입니다", "clock": "태엽 장치는 돈을 준 쪽을 따릅니다"},
  "desc": "골드를 불려 상인과 이벤트에서 좋은 카드를 사들입니다.",
  "start": ["mercenary", "musketeer", "market"], "army": ["mercenary", "musketeer"],
  "trait": [{"when": "hit", "do": "crit", "value": 0.2}]},
@@ -8,7 +8,7 @@
  {"id": "mercenary", "name": "용병", "rarity": "common", "type": "troop", "class": "foot", "stats": {"count": [3, 5, 7], "hp": [70, 90, 115], "atk": [12, 16, 21], "cd": 0.8, "range": 13, "speed": 35, "armor": [8, 12, 18]}, "effects": []},
  {"id": "market", "name": "시장", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "gold", "value": [2, 3, 4]}, {"when": "year", "do": "atk", "to": "neighbors", "value": [0.03, 0.05, 0.08]}]},
  {"id": "coinpurse", "name": "금화 주머니", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "gold", "value": 7}]},
- {"id": "musketeer", "name": "총사", "rarity": "uncommon", "type": "troop", "class": "shoot", "stats": {"count": [3, 4, 6], "hp": [38, 50, 64], "atk": [20, 27, 36], "cd": 1.65, "range": 125, "speed": 26, "armor": [2, 4, 6], "crit": [0.12, 0.2, 0.3], "shot": "bullet"}, "effects": []},
+ {"id": "musketeer", "name": "총사", "rarity": "uncommon", "type": "troop", "class": "shoot", "stats": {"hunt": "big", "giant": 0.05, "count": [3, 4, 6], "hp": [38, 50, 64], "atk": [20, 27, 36], "cd": 1.65, "range": 125, "speed": 26, "armor": [2, 4, 6], "crit": [0.12, 0.2, 0.3], "shot": "bullet"}, "effects": []},
  {"id": "cannon", "name": "대포대", "rarity": "uncommon", "type": "tower", "stats": {"atk": [36, 62, 104], "cd": 2.2, "range": 270, "shot": "ball"}, "effects": [{"when": "hit", "do": "splash", "value": 28}]},
  {"id": "gildedarms", "name": "금도금 무구", "rarity": "rare", "type": "enchant", "effects": [{"when": "play", "do": "atk", "to": "target", "value": 0.4}, {"when": "play", "do": "hp", "to": "target", "value": 0.3}, {"when": "kill", "do": "gold", "value": 0.06}]},
  {"id": "caravan", "name": "대상인 길드", "rarity": "rare", "type": "building", "effects": [{"when": "year", "do": "gold", "value": [4, 7, 10]}]},

@@ -11,6 +11,7 @@ var rng := RandomNumberGenerator.new()
 var king := "steel"
 var enemy := ""
 var enemy_ally := ""
+var enemy_after := ""     # 내년에 올 적. 미리 보여 줘서 상성을 준비할 수 있다
 var year := 0
 var lives := 3
 var gold := 10
@@ -142,20 +143,28 @@ func next_year() -> void:
 			later.erase(l)
 			message = "예언이 이루어졌습니다"
 			Effects.run_kingdom(self, l.effects, -1)
-	var pool := []
-	for k in Data.KINGS:
-		if k == king or peace.has(k) or (k == enemy and not war.has(k)): continue
-		pool.append(k)
-		if war.has(k): pool.append_array([k, k])
-	enemy = pool[rng.randi() % pool.size()]
+	var pool := _foes(year)
+	enemy = enemy_after if pool.has(enemy_after) else pool[rng.randi() % pool.size()]
 	enemy_ally = ""
 	if year >= 10:
 		var rest := pool.filter(func(k): return k != enemy)
 		enemy_ally = rest[rng.randi() % rest.size()]
+	var next := _foes(year + 1)
+	enemy_after = next[rng.randi() % next.size()]
 	guard = ""
 	var mine := main_class()
 	if mine != "" and not year in Data.BOSS_YEARS:
 		if (trial >= 3 and year >= 3) or (year >= 6 and rng.randf() < 0.5): guard = Data.COUNTERS[mine]
+
+## 다음에 올 수 있는 적: 화친한 왕은 빼고, 전쟁 중인 왕은 더 자주
+## 준비할 시간이 없는 첫 두 해에는 상성이 불리한 왕이 오지 않는다
+func _foes(when: int) -> Array:
+	var pool := []
+	for k in Data.KINGS:
+		if k == king or peace.has(k) or (k == enemy and not war.has(k)) or (when < 3 and Data.king_edge(king, k) < 0): continue
+		pool.append(k)
+		if war.has(k): pool.append_array([k, k])
+	return pool
 
 ## 우리 군대에서 가장 비중이 큰 병종
 func main_class() -> String:
@@ -180,8 +189,9 @@ func yearly_growth() -> void:
 		if p == null: continue
 		Effects.run_kingdom(self, Data.CARDS[p.id].effects.filter(func(e): return e.get("when", "") == "year"), i, p.lvl, yearly_mult)
 
+## foe는 적으로 만났을 때 유난히 약한 왕을 끌어올리는 값
 func enemy_mult() -> float:
-	return trial_power() * (1.0 + enemy_next + enemy_all) * (1.1 if war.has(enemy) else 1.0)
+	return (trial_power() * (1.0 + enemy_next + enemy_all) * (1.1 if war.has(enemy) else 1.0)) * Data.KINGS[enemy].get("foe", 1.0)
 
 func enemy_army() -> Array:
 	return Battle.army(enemy, enemy_ally, year, guard, trial)

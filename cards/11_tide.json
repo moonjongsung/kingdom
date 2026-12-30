@@ -1,14 +1,14 @@
 {
-"king": {"id": "tide", "name": "심해의 왕", "title": "가장 깊은 곳의 주인", "style": "방어와 밀치기", "color": "2fb8a6", "world": ["12384a", "1f5a66", "3f8a86"], "level": 1, "beats": ["fire", "dragon"],
+"king": {"id": "tide", "name": "심해의 왕", "title": "가장 깊은 곳의 주인", "style": "방어와 밀치기", "color": "2fb8a6", "world": ["12384a", "1f5a66", "3f8a86"], "level": 1, "beats": {"fire": "물은 불을 끕니다", "dragon": "파도가 용의 불을 삼킵니다"},
  "desc": "단단한 껍데기로 버티며 적을 파도로 밀어냅니다.",
  "start": ["fishman", "siren", "coralreef"], "army": ["fishman", "siren", "crab"],
  "trait": [{"when": "battle_start", "do": "shield", "value": 0.25}]},
 "cards": [
  {"id": "castle_tide", "name": "산호 궁전", "rarity": "common", "type": "base", "stats": {"atk": [14, 24, 40], "cd": 0.95, "range": 230, "shot": "water"}, "effects": [{"when": "hit", "do": "knock", "value": [8, 12, 18]}, {"when": "battle_start", "do": "castle_hp", "value": [0.15, 0.3, 0.5]}]},
- {"id": "fishman", "name": "어인 창병", "rarity": "common", "type": "troop", "class": "foot", "stats": {"count": [3, 5, 7], "hp": [74, 96, 124], "atk": [10, 14, 18], "cd": 0.92, "range": 19, "speed": 32, "armor": [20, 28, 38]}, "effects": []},
- {"id": "coralreef", "name": "산호초", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "armor", "to": "neighbors", "value": [3, 5, 8]}, {"when": "year", "do": "hp", "to": "neighbors", "value": [0.04, 0.07, 0.11]}]},
+ {"id": "fishman", "name": "어인 창병", "rarity": "common", "type": "troop", "class": "foot", "stats": {"guard": true, "count": [3, 5, 7], "hp": [74, 96, 124], "atk": [10, 14, 18], "cd": 0.92, "range": 19, "speed": 32, "armor": [20, 28, 38]}, "effects": []},
+ {"id": "coralreef", "name": "산호초", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "armor", "to": "neighbors", "value": [2, 3, 4]}, {"when": "year", "do": "hp", "to": "neighbors", "value": [0.04, 0.07, 0.11]}]},
  {"id": "shellguard", "name": "조개 갑주", "rarity": "common", "type": "enchant", "effects": [{"when": "play", "do": "armor", "to": "target", "value": 25}]},
- {"id": "siren", "name": "세이렌", "rarity": "uncommon", "type": "troop", "class": "mage", "stats": {"count": [2, 4, 5], "hp": [40, 52, 68], "atk": [15, 21, 28], "cd": 1.55, "range": 108, "speed": 20, "shot": "water", "armor": [2, 4, 6], "crit": [0.03, 0.06, 0.1]}, "effects": [{"when": "hit", "do": "knock", "value": 6}, {"when": "timer", "every": 4, "do": "heal_all", "value": 0.02}]},
+ {"id": "siren", "name": "세이렌", "rarity": "uncommon", "type": "troop", "class": "mage", "stats": {"pen": 0.3, "count": [2, 4, 5], "hp": [50, 65, 85], "atk": [15, 21, 28], "cd": 1.55, "range": 108, "speed": 20, "shot": "water", "armor": [2, 4, 6], "crit": [0.03, 0.06, 0.1]}, "effects": [{"when": "hit", "do": "knock", "value": 6}, {"when": "timer", "every": 4, "do": "heal_all", "value": 0.02}]},
  {"id": "tidetower", "name": "소용돌이 탑", "rarity": "uncommon", "type": "tower", "stats": {"atk": [20, 35, 58], "cd": 1.45, "range": 260, "shot": "water"}, "effects": [{"when": "hit", "do": "splash", "value": 22}, {"when": "hit", "do": "knock", "value": 14}]},
  {"id": "lighthouse", "name": "등대", "rarity": "rare", "type": "building", "effects": [{"when": "year", "do": "count", "to": "neighbors", "value": [1, 2, 3]}, {"when": "hit", "do": "sunder", "to": "neighbors", "value": [3, 5, 8]}]},
  {"id": "tsunami", "name": "해일", "rarity": "rare", "type": "tome", "effects": [{"when": "castle_timer", "every": 9, "do": "knock_all", "to": "all", "value": 45}]},

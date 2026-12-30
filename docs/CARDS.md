@@ -29,7 +29,7 @@
 | stats | 병력과 탑만 적어요. `[1, 2, 3]`처럼 세 개를 적으면 레벨별 값이에요 |
 | effects | 효과 목록. 몇 개든 넣을 수 있어요 |
 
-stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 사거리, speed 이동 속도, armor 방어력(100이면 피해가 절반), crit 치명타 확률(0.1 = 10%, 피해 2배), size 몸 크기, shot 쏘는 것(bolt arrow soul leaf fire ember ice coin bullet ball beam bolt_l water blood quarrel, 없으면 근접)
+stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 사거리, speed 이동 속도, armor 방어력(100이면 피해가 절반), pen 방어 관통(0.3 = 적 방어력 30% 무시), hunt 먼저 노리는 상대("back" 원거리, "big" 거대한 적, "crowd" 몰린 곳), guard 뒤를 노리는 적 붙잡기(true), giant 거대한 적에게 주는 최대 체력 비율 피해(0.05 = 5%), crit 치명타 확률(0.1 = 10%, 피해 2배), size 몸 크기, shot 쏘는 것(bolt arrow soul leaf fire ember ice coin bullet ball beam bolt_l water blood quarrel, 없으면 근접)
 
 ## 2. 효과 적는 법
 
@@ -113,7 +113,7 @@ stats: count 병사 수, hp 체력, atk 공격력, cd 공격 간격(초), range 
 
 이벤트 선택지는 이득만 있는 것 2개가 기본이에요. 위험한 선택지에는 `"risk": "small"`이나 `"big"`과 함께 `"bad": "손해 설명", "good": "이득 설명"`을 적어요. 이벤트가 열릴 때 30% 확률로 작은 위험, 8% 확률로 큰 위험이 하나 더 붙고, 그 이벤트에 맞는 것이 없으면 `events/risks.json`에서 골라요. 확률은 `scripts/data.gd`의 `SMALL_RISK`, `BIG_RISK`예요. 빠뜨린 것이 있으면 `check_cards.bat`이 알려 줘요.
 
-왕 파일의 `"beats": ["fire", "dragon"]`는 그 왕이 강한 상대 두 명이에요. 스킬트리는 `events/skills.json`에 같은 효과 형식으로 적고, `parent`가 이어진 아래 스킬, `at`이 화면 위치예요.
+왕 파일의 `"beats": {"fire": "물은 불을 끕니다", "dragon": "..."}`는 그 왕이 강한 상대 두 명과 그 이유예요. 스킬트리는 `events/skills.json`에 같은 효과 형식으로 적고, `parent`가 이어진 아래 스킬, `at`이 화면 위치예요.
 
 ## 4. 그림
 

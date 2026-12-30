@@ -29,9 +29,16 @@ const CLASSES := {"shoot": "사격", "foot": "보병", "rider": "돌격", "mage"
 const BEATS := {"shoot": "foot", "foot": "rider", "rider": "mage", "mage": "heavy", "heavy": "shoot"}
 const STRONG := 1.4      # 강한 병종을 때릴 때
 const WEAK := 0.75       # 약한 병종을 때릴 때
-const KING_EDGE := 0.15  # 왕 상성이 유리한 쪽의 추가 피해
+## 테마(왕) 상성: 카드가 속한 왕끼리 비교한다. 다른 왕의 카드를 얻어 약점을 메울 수 있다.
+const THEME_STRONG := 2.0
+const THEME_WEAK := 0.5
 ## 병종마다 그 병종을 잡으러 오는 대비 부대
-const COUNTERS := {"shoot": "crossbow", "foot": "archer", "rider": "fishman", "mage": "wolf", "heavy": "icemage"}
+const COUNTERS := {"shoot": "rogue", "foot": "archer", "rider": "pikeman", "mage": "wolf", "heavy": "giantslayer"}
+## 노리는 상대: 카드 능력치의 "hunt"에 적는다
+const HUNTS := {"back": "앞줄을 지나쳐 원거리 병사부터 공격, 날아오는 공격 40% 덜 받음", "big": "거대한 적부터 공격", "crowd": "적이 가장 많이 몰린 곳으로 돌진"}
+const DODGE := 0.6       # 원거리를 노리는 병사는 날아오는 공격을 이만큼만 받는다
+const GIANT_SIZE := 7.0  # 크기가 이 이상이면 거대한 적
+const FAR := 40.0        # 사거리가 이보다 길면 원거리
 ## 고난 단계: 앞 단계의 내용이 모두 쌓인다
 const TRIALS := ["보통 난이도", "모든 적 +12%", "모든 적 +12%, 상점이 25% 비싸짐", "모든 적 +12%, 대비 부대가 3년부터 매년 옴", "모든 적 +12%, 적이 첫해부터 왕의 힘을 씀",
 	"모든 적 +12%, 목숨 2개로 시작", "모든 적 +15%, 승리 골드 -1", "모든 적 +15%, 침공하는 왕이 두 배로 튼튼함", "모든 적 +20%, 적 병사가 3년 일찍 진화"]
@@ -125,11 +132,23 @@ static func versus(a: String, b: String) -> float:
 
 ## 1 유리, -1 불리, 0 보통
 static func king_edge(a: String, b: String) -> int:
-	if KINGS[a].get("beats", []).has(b): return 1
-	return -1 if KINGS[b].get("beats", []).has(a) else 0
+	if KINGS[a].get("beats", {}).has(b): return 1
+	return -1 if KINGS[b].get("beats", {}).has(a) else 0
+
+static func theme_versus(a: String, b: String) -> float:
+	if not KINGS.has(a) or not KINGS.has(b): return 1.0
+	return [THEME_WEAK, 1.0, THEME_STRONG][king_edge(a, b) + 1]
+
+static func theme_why(a: String, b: String) -> String:
+	return KINGS[a].beats.get(b, KINGS[b].get("beats", {}).get(a, ""))
+
+## 방어력으로 줄어드는 피해. 리그 오브 레전드와 같은 식이다.
+## 0 이상: 100 / (100 + 방어력), 0 미만: 2 - 100 / (100 - 방어력)
+static func armor_mult(armor: float) -> float:
+	return 100.0 / (100.0 + armor) if armor >= 0 else 2.0 - 100.0 / (100.0 - armor)
 
 static func beaten_by(k: String) -> Array:
-	return KINGS.keys().filter(func(o): return KINGS[o].get("beats", []).has(k))
+	return KINGS.keys().filter(func(o): return KINGS[o].get("beats", {}).has(k))
 
 static func is_fighter(id: String) -> bool:
 	return CARDS[id].type in ["base", "troop", "tower"]
@@ -153,7 +172,7 @@ static func sheet(id: String, lvl: int, plot = null, extra: Array = []) -> Dicti
 	return {
 		"count": int(stat(id, "count", lvl)) + (int(plot.count) if plot != null else 0) if troop else 0,
 		"hp": str(roundi(stat(id, "hp", lvl) * h)) if troop else "-",
-		"armor": str(roundi(armor)) if troop else "-",
+		"armor": "%d (-%d%%)" % [roundi(armor), roundi(100 - armor_mult(armor) * 100)] if troop else "-",
 		"atk": str(roundi(stat(id, "atk", lvl) * a)),
 		"rate": "자폭" if CARDS[id].stats.get("suicide", false) else "%.2f/초" % (haste / stat(id, "cd", lvl)),
 		"speed": str(roundi(stat(id, "speed", lvl))) if troop else "고정",

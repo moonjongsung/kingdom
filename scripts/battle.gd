@@ -14,6 +14,11 @@ class U:
 	var side := 0
 	var id := ""
 	var kind := ""        # 병종
+	var theme := ""       # 어느 왕의 병사인지
+	var pen := 0.0        # 방어 관통 비율
+	var hunt := ""        # 먼저 노리는 상대
+	var guard := false    # 뒤를 노리는 적을 붙잡는다
+	var giant := 0.0      # 거대한 적에게 최대 체력의 몇 배를 더 주는지
 	var lvl := 1
 	var pos := Vector2.ZERO
 	var hp := 1.0
@@ -77,7 +82,6 @@ var gold_found := 0
 var meteors := 0
 var meteor_t := 1.0
 var power := 1.0
-var edge := [1.0, 1.0]  # 왕 상성으로 늘어나는 피해
 var global_timers: Array = []
 
 # ---------------------------------------------------------------- 적의 세기
@@ -125,8 +129,6 @@ func setup(game: Game) -> void:
 	rng.seed = game.rng.randi()
 	var year := game.year
 	power = enemy_power(year) * game.enemy_mult()
-	var duel := Data.king_edge(game.king, game.enemy)
-	if duel != 0: edge[0 if duel > 0 else 1] = 1.0 + Data.KING_EDGE
 	castle_max = 320.0 + 45.0 * (year - 1)
 	castle_scale = 1.0 + game.castle_bonus
 	meteors = game.meteors
@@ -214,6 +216,7 @@ func _enemy_army(game: Game) -> void:
 		b.id = "king_" + game.enemy
 		b.lvl = enemy_level(year, game.trial)
 		b.boss = true
+		b.theme = game.enemy
 		b.maxhp = 700.0 * power * (1.0 + 0.3 * b.lvl) * (2.0 if game.trial >= 7 else 1.0)
 		b.hp = b.maxhp
 		b.atk = 26.0 * power * (0.8 + 0.2 * b.lvl)
@@ -234,6 +237,11 @@ func make(side: int, id: String, lvl: int, fx: Dictionary) -> U:
 	u.side = side
 	u.id = id
 	u.kind = Data.class_of(id)
+	u.theme = Data.CARDS[id].king
+	u.pen = Data.stat(id, "pen", lvl)
+	u.hunt = s.get("hunt", "")
+	u.guard = s.get("guard", false)
+	u.giant = Data.stat(id, "giant", lvl)
 	u.lvl = lvl
 	u.atk = Data.stat(id, "atk", lvl)
 	u.maxhp = maxf(1.0, Data.stat(id, "hp", lvl))
@@ -368,6 +376,50 @@ func nearest_from(pos: Vector2, side: int, max_dist: float, skip: Array = []) ->
 			best = o
 	return best
 
+const GUARD_REACH := 44.0
+
+func _prey(u: U, o: U) -> bool:
+	match u.hunt:
+		"back": return o.reach > Data.FAR and not o.boss
+		"big": return o.radius >= Data.GIANT_SIZE
+	return false
+
+## 누구를 공격할지: 노리는 상대가 있으면 그쪽부터, 창병이 가까이 있으면 창병에게 붙잡힌다
+func find_target(u: U) -> U:
+	if u.hunt == "": return nearest_from(u.pos, u.side, 2000)
+	var best: U = null
+	var best_d := INF
+	var holder: U = null
+	var hold_d := GUARD_REACH * GUARD_REACH
+	for o: U in sides[1 - u.side]:
+		if o.dead: continue
+		var d := u.pos.distance_squared_to(o.pos)
+		if o.guard and u.hunt == "back" and d < hold_d:
+			hold_d = d
+			holder = o
+		if d < best_d and _prey(u, o):
+			best_d = d
+			best = o
+	if holder != null: return holder
+	if u.hunt == "crowd": return _crowd(u)
+	return best if best != null else nearest_from(u.pos, u.side, 2000)
+
+## 몇 명만 살펴보고 주위에 동료가 가장 많은 적을 고른다
+func _crowd(u: U) -> U:
+	var foes: Array = sides[1 - u.side].filter(func(o): return not o.dead)
+	var best: U = null
+	var most := -INF
+	for i in mini(8, foes.size()):
+		var o: U = foes[rng.randi() % foes.size()]
+		var n := 0.0
+		for q: U in foes:
+			if q.pos.distance_squared_to(o.pos) < 900.0: n += 1.0
+		n -= u.pos.distance_to(o.pos) * 0.02
+		if n > most:
+			most = n
+			best = o
+	return best
+
 func _unit_step(u: U, dt: float, fatigue: float) -> void:
 	u.age += dt
 	u.flash = maxf(0, u.flash - dt)
@@ -394,7 +446,7 @@ func _unit_step(u: U, dt: float, fatigue: float) -> void:
 	u.think -= dt
 	if u.think <= 0 or u.target == null or u.target.dead:
 		u.think = 0.35
-		u.target = nearest_from(u.pos, u.side, 2000)
+		u.target = find_target(u)
 	var goal := u.pos
 	var reach := u.reach
 	var at_castle := false
@@ -402,7 +454,7 @@ func _unit_step(u: U, dt: float, fatigue: float) -> void:
 		goal = u.target.pos
 		reach += u.target.radius
 	if u.side == 1:
-		if u.target == null or u.pos.distance_to(castle_pos) - 18 < u.pos.distance_to(goal):
+		if u.target == null or (not _prey(u, u.target)) and u.pos.distance_to(castle_pos) - 18 < u.pos.distance_to(goal):
 			at_castle = true
 			goal = castle_pos
 			reach = u.reach + 18
@@ -485,6 +537,7 @@ func strike(from: U, target: U, at: Vector2, dmg: float) -> void:
 	if crit:
 		dmg *= 2.0
 		events.append({"t": "crit", "pos": target.pos})
+	if target != null and from.giant > 0 and target.radius >= Data.GIANT_SIZE: dmg += target.maxhp * from.giant * (0.25 if target.boss else 1.0)
 	if target != null: damage(from, target, dmg, crit)
 	for x in from.fx.get("hit", []):
 		if x[0].do == "crit" or (target == null and x[0].do != "splash"): continue
@@ -496,10 +549,11 @@ func blast(from: U, at: Vector2, r: float, dmg: float, skip: U = null) -> void:
 
 func damage(from: U, o: U, dmg: float, big: bool = false) -> void:
 	if o.dead: return
-	dmg *= edge[from.side]
+	dmg *= Data.theme_versus(from.theme, o.theme)
 	if from.kind != "" and o.kind != "": dmg *= Data.versus(from.kind, o.kind)
-	# 방어력 100이면 피해가 절반
-	dmg *= 100.0 / (100.0 + maxf(0, o.armor))
+	if o.hunt == "back" and from.shot != "" and not from.fixed: dmg *= Data.DODGE
+	# 관통은 방어력이 0보다 클 때만 듣는다
+	dmg *= Data.armor_mult(o.armor * (1.0 - from.pen) if o.armor > 0 else o.armor)
 	var left := dmg
 	if o.shield > 0:
 		var used := minf(o.shield, left)

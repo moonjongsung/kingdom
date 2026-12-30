@@ -15,6 +15,9 @@ func _init() -> void:
 				if not c.get("stats", {}).has(k): _fail("%s: stats에 %s 이 없습니다" % [id, k])
 		if c.type in ["enchant", "tome", "building"] and c.effects.is_empty(): _fail("%s: 효과가 없습니다" % id)
 		_effects(id, c.effects, true)
+	for id in Data.CARDS:
+		var hunt: String = Data.CARDS[id].get("stats", {}).get("hunt", "")
+		if hunt != "" and not Data.HUNTS.has(hunt): _fail("카드 %s: hunt는 %s 중 하나여야 합니다" % [id, ", ".join(Data.HUNTS.keys())])
 	for k in Data.KINGS:
 		for id in Data.KINGS[k].start + Data.KINGS[k].army:
 			if not Data.CARDS.has(id): _fail("왕 %s: 카드 %s 가 없습니다" % [k, id])
@@ -42,7 +45,7 @@ func _init() -> void:
 			if not Data.SKILLS.has(p): _fail("스킬 %s: 부모 %s 가 없습니다" % [id, p])
 		if not Art.has_icon(Data.SKILLS[id].icon): _fail("스킬 %s: 그림이 없습니다" % id)
 	for k in Data.KINGS:
-		if Data.KINGS[k].get("beats", []).size() != Data.beaten_by(k).size(): _fail("왕 %s: 강한 상대와 약한 상대의 수가 다릅니다" % k)
+		if Data.KINGS[k].get("beats", {}).size() != Data.beaten_by(k).size(): _fail("왕 %s: 강한 상대와 약한 상대의 수가 다릅니다" % k)
 	for id in Data.CARDS:
 		var cls := Data.class_of(id)
 		if cls != "" and not Data.CLASSES.has(cls): _fail("%s: 병종 %s 은 없습니다" % [id, cls])

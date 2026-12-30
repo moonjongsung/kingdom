@@ -499,6 +499,15 @@ func card_lines(id: String, plot = null, foe: bool = false) -> Array:
 	var out := []
 	var cls := Data.class_of(id)
 	if cls != "": out.append(["%s에 강하고 %s에 약함" % [Data.CLASSES[Data.BEATS[cls]], Data.CLASSES[Data.BEATS.find_key(cls)]], Color("a9c7ff")])
+	var st: Dictionary = Data.CARDS[id].get("stats", {})
+	if st.has("hunt"): out.append([Data.HUNTS[st.hunt], GOLD])
+	if st.get("guard", false): out.append(["뒤를 노리는 적을 붙잡음", GOLD])
+	if st.has("giant"): out.append(["거대한 적에게 최대 체력 %d%% 추가 피해" % roundi(Data.stat(id, "giant", lvl) * 100), GOLD])
+	if Data.stat(id, "pen", lvl) > 0: out.append(["적 방어력 %d%% 무시" % roundi(Data.stat(id, "pen", lvl) * 100), Color("a9c7ff")])
+	if Data.is_fighter(id) and Data.KINGS.has(Data.CARDS[id].king):
+		var k: String = Data.CARDS[id].king
+		out.append(["테마 강함: " + _names(Data.KINGS[k].beats.keys()), GOOD])
+		out.append(["테마 약함: " + _names(Data.beaten_by(k)), BAD])
 	for d in Effects.describe_all(Data.CARDS[id].effects, lvl): out.append([d, PAPER])
 	if plot != null:
 		for d in Effects.describe_all(plot.fx): out.append([d, BAD if foe else GOOD])
@@ -673,7 +682,7 @@ func _draw_title() -> void:
 	text("ESC 메뉴", Vector2(560, 6), MUTED)
 	text("%d / %d" % [pick_king + 1, ids.size()], Vector2(500, 6), MUTED)
 	button(TREE, "스킬트리" + (" (%d점)" % Progress.points if Progress.points > 0 else ""), func(): phase = "tree", true, Color("35583a"))
-	text("강함: %s   약함: %s" % [_names(k.get("beats", [])), _names(Data.beaten_by(ids[pick_king]))], Vector2(0, 248), col.lerp(PAPER, 0.5), 640, HORIZONTAL_ALIGNMENT_CENTER)
+	text("강함: %s   약함: %s" % [_names(k.get("beats", {}).keys()), _names(Data.beaten_by(ids[pick_king]))], Vector2(0, 248), col.lerp(PAPER, 0.5), 640, HORIZONTAL_ALIGNMENT_CENTER)
 	button(Rect2(484, 272, 22, 24), "<", Progress.set_trial.bind(Progress.trial - 1), Progress.trial > 0, Color("2c2440"))
 	button(Rect2(594, 272, 22, 24), ">", Progress.set_trial.bind(Progress.trial + 1), Progress.trial < Progress.max_trial(), Color("2c2440"))
 	text("고난 %d단계" % Progress.trial, Vector2(506, 278), BAD if Progress.trial > 0 else PAPER, 88, HORIZONTAL_ALIGNMENT_CENTER)
@@ -827,8 +836,21 @@ func _draw_field() -> void:
 		if p == null: continue
 		var c := Game.plot_pos(i)
 		pips(c + Vector2(-3 * p.lvl, 9), p.lvl, GOLD)
+		if battle == null and Data.is_fighter(p.id): _draw_edge(Data.theme_versus(Data.CARDS[p.id].king, game.enemy), c + Vector2(6 + 3 * p.lvl, 11))
 		if Data.CARDS[p.id].type == "troop" and battle == null:
 			text_edge(str(int(Data.stat(p.id, "count", p.lvl)) + p.count), c + Vector2(10, -2), PAPER)
+
+## 유리하면 초록 위 화살표, 불리하면 빨간 아래 화살표
+func _draw_edge(mult: float, at: Vector2) -> void:
+	if mult == 1.0: return
+	var up := mult > 1.0
+	at = at.floor()
+	for pass_no in 2:
+		for i in 4:
+			var w := i * 2 + 1
+			var y := at.y + (i if up else 3 - i) - 2
+			if pass_no == 0: draw_rect(Rect2(at.x - i - 1, y - 1, w + 2, 3), INK)
+			else: draw_rect(Rect2(at.x - i, y, w, 1), GOOD if up else BAD)
 
 func _draw_plot(i: int) -> void:
 	var p: Dictionary = game.plots[i]
@@ -920,7 +942,7 @@ func _draw_enemy_panel(active: bool) -> void:
 	var duel := Data.king_edge(game.king, game.enemy)
 	if duel != 0:
 		text("유리" if duel > 0 else "불리", Vector2(x + text_w("왕의 침공! " if boss else "이번 해의 적 ") + 2, 35), GOOD if duel > 0 else BAD)
-		if Rect2(x, 32, 118, 50).has_point(mouse) and active: tip = {"at": Vector2(236, 40), "lines": [["왕의 상성", GOLD], ["%s에게 %s. %s 병사의 피해가 %d%% 늘어나요." % [k.name, "강해요" if duel > 0 else "약해요", "우리" if duel > 0 else "적", roundi(Data.KING_EDGE * 100)], PAPER]]}
+		if Rect2(x, 32, 118, 50).has_point(mouse) and active: tip = {"at": Vector2(236, 40), "lines": [["왕의 상성", GOLD], [Data.theme_why(game.king, game.enemy), PAPER], ["%s 병사는 %s 병사에게 피해를 %.1f배 주고 %.1f배 받아요. 다른 왕의 카드를 섞으면 달라져요." % [Data.king_name(game.king), k.name, Data.theme_versus(game.king, game.enemy), Data.theme_versus(game.enemy, game.king)], GOOD if duel > 0 else BAD]]}
 	text(k.name, Vector2(x, 50), k.color.lightened(0.3))
 	text("전력 %d" % worth, Vector2(x, 69), PAPER)
 	if prev_worth > 0 and worth != prev_worth:
@@ -948,6 +970,9 @@ func _draw_enemy_panel(active: bool) -> void:
 	else: note = k.style
 	para(note, Vector2(x, 168), p.size.x - 18, MUTED)
 	if not active: return
+	if game.year < Data.FINAL_YEAR and Data.KINGS.has(game.enemy_after):
+		var later := Data.king_edge(game.king, game.enemy_after)
+		text("내년: %s%s" % [Data.king_name(game.enemy_after), ["  불리", "", "  유리"][later + 1]], Vector2(446, 240), [BAD, MUTED, GOOD][later + 1], 186, HORIZONTAL_ALIGNMENT_CENTER)
 	var ok := game.ready_to_fight()
 	button(FIGHT, "전투 시작" if ok else ("성을 먼저 지으세요" if not game.has_base() else "카드를 %d장 더 쓰세요" % (game.hand.size() - Data.HAND_LIMIT)), start_battle, ok)
 

@@ -262,7 +262,7 @@ static func do_execute(c: Ctx) -> void:
 	if c.target.dead or c.target.boss or c.target.hp > c.target.maxhp * c.v: return
 	c.battle.events.append({"t": "crit", "pos": c.target.pos})
 	c.battle.damage(c.unit, c.target, 99999.0)
-static func do_sunder(c: Ctx) -> void: c.target.armor = maxf(0, c.target.armor - c.v)
+static func do_sunder(c: Ctx) -> void: c.target.armor = maxf(-50, c.target.armor - c.v)
 static func do_knock(c: Ctx) -> void: c.battle.knock(c.target, c.v)
 static func do_knock_all(c: Ctx) -> void:
 	for o in c.battle.sides[1 - c.side]: c.battle.knock(o, c.v)

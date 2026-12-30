@@ -1,6 +1,9 @@
 {
 "king": {"id": "neutral", "name": "중립", "color": "a8a2b8", "playable": false},
 "cards": [
+ {"id": "rogue", "name": "그림자 도적", "rarity": "uncommon", "type": "troop", "class": "rider", "stats": {"hunt": "back", "count": [3, 4, 6], "hp": [84, 109, 142], "atk": [19, 26, 35], "cd": 0.6, "range": 13, "speed": 74, "armor": [4, 6, 9], "crit": [0.1, 0.15, 0.22]}, "effects": []},
+ {"id": "pikeman", "name": "장창 방진", "rarity": "common", "type": "troop", "class": "foot", "stats": {"guard": true, "count": [3, 5, 7], "hp": [76, 99, 128], "atk": [10, 14, 19], "cd": 0.95, "range": 24, "speed": 28, "armor": [14, 20, 28]}, "effects": []},
+ {"id": "giantslayer", "name": "거인 사냥꾼", "rarity": "uncommon", "type": "troop", "class": "foot", "stats": {"hunt": "big", "giant": 0.13, "pen": 0.5, "count": [3, 4, 6], "hp": [78, 101, 131], "atk": [18, 25, 34], "cd": 1.5, "range": 115, "speed": 34, "armor": [4, 6, 9], "shot": "quarrel"}, "effects": []},
  {"id": "tax", "name": "세금", "rarity": "common", "type": "tome", "effects": [{"when": "play", "do": "gold", "value": 5}]},
  {"id": "hawkeye", "name": "매의 눈", "rarity": "uncommon", "type": "enchant", "effects": [{"when": "hit", "do": "crit", "value": 0.2}]},
  {"id": "piercetip", "name": "관통 촉", "rarity": "rare", "type": "enchant", "effects": [{"when": "hit", "do": "pierce", "value": 0.4}]},

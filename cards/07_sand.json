@@ -1,12 +1,12 @@
 {
-"king": {"id": "sand", "name": "사막의 왕", "title": "모래 아래 잠든 제국", "style": "저주", "color": "e0a458", "world": ["6a4a34", "9a7448", "c8a468"], "level": 3, "beats": ["clock", "storm"],
+"king": {"id": "sand", "name": "사막의 왕", "title": "모래 아래 잠든 제국", "style": "저주", "color": "e0a458", "world": ["6a4a34", "9a7448", "c8a468"], "level": 3, "foe": 1.4, "beats": {"clock": "모래가 톱니를 멈춥니다", "storm": "사막에서는 비구름이 마릅니다"},
  "desc": "풍뎅이 떼와 미라, 죽으면 터지는 저주로 적을 무너뜨립니다.",
  "start": ["scarab", "mummy", "oasis"], "army": ["scarab", "mummy"],
  "trait": [{"when": "timer", "every": 2, "do": "heal_self", "value": 0.05}]},
 "cards": [
  {"id": "castle_sand", "name": "태양 피라미드", "rarity": "common", "type": "base", "stats": {"atk": [22, 38, 63], "cd": 1.5, "range": 230, "shot": "beam"}, "effects": [{"when": "any_kill", "do": "explode", "value": [0.8, 1.0, 1.3], "radius": 18}]},
  {"id": "scarab", "name": "풍뎅이 떼", "rarity": "common", "type": "troop", "class": "rider", "stats": {"count": [8, 12, 17], "hp": [18, 24, 31], "atk": [5, 7, 9], "cd": 0.45, "range": 10, "speed": 50, "armor": [6, 9, 12], "size": 4}, "effects": []},
- {"id": "mummy", "name": "미라", "rarity": "common", "type": "troop", "class": "foot", "stats": {"count": [2, 3, 5], "hp": [130, 170, 215], "atk": [12, 16, 22], "cd": 1.2, "range": 12, "speed": 19, "armor": [10, 15, 22]}, "effects": [{"when": "hit", "do": "slow", "value": 1.0}]},
+ {"id": "mummy", "name": "미라", "rarity": "common", "type": "troop", "class": "foot", "stats": {"count": [2, 3, 5], "hp": [130, 170, 215], "atk": [16, 22, 30], "cd": 1.2, "range": 12, "speed": 19, "armor": [10, 15, 22]}, "effects": [{"when": "hit", "do": "slow", "value": 1.0}]},
  {"id": "oasis", "name": "오아시스", "rarity": "common", "type": "building", "effects": [{"when": "year", "do": "count", "to": "neighbors", "value": [1, 1, 2]}, {"when": "year", "do": "hp", "to": "neighbors", "value": [0.03, 0.08, 0.12]}]},
  {"id": "obelisk", "name": "오벨리스크", "rarity": "uncommon", "type": "tower", "stats": {"atk": [30, 52, 88], "cd": 1.4, "range": 280, "shot": "beam"}, "effects": [{"when": "hit", "do": "crit", "value": 0.25}]},
  {"id": "curse", "name": "파라오의 저주", "rarity": "uncommon", "type": "enchant", "effects": [{"when": "kill", "do": "explode", "value": 1.0, "radius": 24}]},
